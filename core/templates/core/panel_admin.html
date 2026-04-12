@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block title %}Panel de Administración{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="color: #303845;">👑 Panel de Administración</h1>
+    <p>Estadísticas generales del sistema</p>
+    
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0;">
+        <div style="background: linear-gradient(135deg, #303845 0%, #4A5568 100%); color: white; padding: 25px; border-radius: 12px; text-align: center;">
+            <div style="font-size: 36px; font-weight: bold;">{{ total_usuarios }}</div>
+            <div>Usuarios totales</div>
+        </div>
+        <div style="background: linear-gradient(135deg, #303845 0%, #4A5568 100%); color: white; padding: 25px; border-radius: 12px; text-align: center;">
+            <div style="font-size: 36px; font-weight: bold;">{{ total_colaboradores }}</div>
+            <div>Colaboradores</div>
+        </div>
+        <div style="background: linear-gradient(135deg, #303845 0%, #4A5568 100%); color: white; padding: 25px; border-radius: 12px; text-align: center;">
+            <div style="font-size: 36px; font-weight: bold;">{{ total_ciudadanos }}</div>
+            <div>Ciudadanos</div>
+        </div>
+    </div>
+    
+    <h2>📋 Últimas entregas</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Unidad</th>
+                <th>Fecha</th>
+                <th>Visibilidad</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in ultimas_entregas %}
+            <tr>
+                <td>{{ e.nombre_informe }}</td>
+                <td>{{ e.unidad.nombre }}</td>
+                <td>{{ e.fecha_creacion|date:"d/m/Y" }}</td>
+                <td>{{ e.get_visibilidad_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center;">No hay entregas</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

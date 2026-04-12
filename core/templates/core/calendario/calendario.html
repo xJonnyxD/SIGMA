@@ -1,0 +1,1252 @@
+{% extends 'core/base.html' %}
+{% load sigma_filters %}
+{% block title %}Calendario — {{ nombre_mes }} {{ anio }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ══════════════════════════════════════════
+   SIGMA CALENDARIO — Estilos profesionales
+   ══════════════════════════════════════════ */
+
+/* Layout principal */
+.scal-wrap {
+    display: grid;
+    grid-template-columns: 1fr 268px;
+    gap: 20px;
+    align-items: start;
+}
+@media (max-width: 1100px) {
+    .scal-wrap { grid-template-columns: 1fr; }
+    .scal-sidebar { display: none; }
+}
+
+/* ── Header ── */
+.scal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+.scal-header-left h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: #1E2A3A;
+    letter-spacing: -0.3px;
+}
+.scal-header-left p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: #718096;
+}
+.scal-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.scal-nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1.5px solid #e2e8f0;
+    background: #fff;
+    color: #4A5568;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 700;
+    transition: all 0.15s;
+    line-height: 1;
+}
+.scal-nav-btn:hover {
+    background: #f0f2f5;
+    border-color: #cbd5e0;
+    color: #1E2A3A;
+}
+.scal-month-label {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1E2A3A;
+    min-width: 176px;
+    text-align: center;
+}
+.scal-hoy-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1.5px solid #e2e8f0;
+    background: #fff;
+    color: #4A5568;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.scal-hoy-btn:hover { background: #f0f2f5; }
+.scal-new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #303845 0%, #1E2A3A 100%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    letter-spacing: 0.2px;
+    box-shadow: 0 2px 8px rgba(30,42,58,0.25);
+}
+.scal-new-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(30,42,58,0.35);
+}
+.scal-new-btn:active { transform: translateY(0); }
+
+/* ── Leyenda ── */
+.scal-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid #f0f2f5;
+}
+.scal-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #4A5568;
+    font-weight: 500;
+}
+.scal-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* ── Grilla ── */
+.scal-grid-wrap {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.scal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+.scal-header-cell {
+    padding: 11px 8px;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 2px solid #f0f2f5;
+    background: #f8f9fb;
+}
+.scal-header-cell.weekend { color: #b7791f; }
+
+.scal-cell {
+    min-height: 118px;
+    padding: 7px;
+    border-right: 1px solid #f0f2f5;
+    border-bottom: 1px solid #f0f2f5;
+    position: relative;
+    transition: background 0.12s;
+    cursor: pointer;
+    vertical-align: top;
+}
+.scal-cell:last-child { border-right: none; }
+.scal-cell:hover { background: #f8faff; }
+.scal-cell.empty {
+    background: #fafbfc;
+    cursor: default;
+}
+.scal-cell.empty:hover { background: #fafbfc; }
+.scal-cell.today { background: #eff6ff; }
+.scal-cell.today:hover { background: #dbeafe; }
+.scal-cell.has-events:hover { background: #f0f6ff; }
+
+.scal-day-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4A5568;
+    margin-bottom: 3px;
+    transition: all 0.12s;
+}
+.scal-cell:not(.empty):hover .scal-day-num {
+    background: #e8edf2;
+    color: #1E2A3A;
+}
+.scal-cell.today .scal-day-num {
+    background: #1d4ed8;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(29,78,216,0.4);
+}
+.scal-cell.weekend-day .scal-day-num {
+    color: #c05621;
+}
+.scal-cell.today .scal-day-num { color: #fff !important; }
+
+/* Pills de eventos en la grilla */
+.scal-pill {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    border-left: 3px solid;
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin-bottom: 3px;
+    font-size: 11px;
+    color: #1E2A3A;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: opacity 0.12s, transform 0.1s;
+    text-decoration: none;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.scal-pill:hover {
+    opacity: 0.75;
+    transform: translateX(1px);
+}
+.scal-pill .pill-hora {
+    font-weight: 700;
+    font-size: 10px;
+    opacity: 0.75;
+    flex-shrink: 0;
+}
+.scal-pill .pill-lock {
+    font-size: 9px;
+    opacity: 0.6;
+    flex-shrink: 0;
+}
+.scal-pill .pill-txt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.scal-more {
+    font-size: 10px;
+    color: #718096;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #f0f2f5;
+    display: inline-block;
+    margin-top: 1px;
+    transition: background 0.1s;
+    border: none;
+}
+.scal-more:hover { background: #e2e8f0; color: #4A5568; }
+
+/* ── Sidebar ── */
+.scal-sidebar {
+    position: sticky;
+    top: 76px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.scal-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+.scal-card-header {
+    padding: 13px 16px;
+    border-bottom: 1px solid #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.scal-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1E2A3A;
+    margin: 0;
+}
+.scal-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid #f8f9fb;
+}
+.scal-stat-row:last-child { border-bottom: none; }
+.scal-stat-label { font-size: 13px; color: #4A5568; }
+.scal-stat-val { font-size: 20px; font-weight: 800; color: #1E2A3A; }
+
+.scal-proximo {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f8f9fb;
+    transition: background 0.1s;
+    cursor: pointer;
+}
+.scal-proximo:last-child { border-bottom: none; }
+.scal-proximo:hover { background: #fafbfc; }
+.scal-proximo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+.scal-proximo-titulo {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1E2A3A;
+    line-height: 1.3;
+    margin-bottom: 2px;
+}
+.scal-proximo-fecha {
+    font-size: 11px;
+    color: #718096;
+}
+
+/* Tipos sidebar */
+.scal-tipo-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #4A5568;
+    border-bottom: 1px solid #f8f9fb;
+}
+.scal-tipo-row:last-child { border-bottom: none; }
+.scal-tipo-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+/* ── Modal Overlay ── */
+.scal-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 30, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.scal-modal-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+.scal-modal {
+    background: #fff;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 556px;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.22), 0 4px 16px rgba(0,0,0,0.08);
+    transform: translateY(24px) scale(0.96);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    scrollbar-width: thin;
+    scrollbar-color: #e2e8f0 transparent;
+}
+.scal-modal-overlay.open .scal-modal {
+    transform: translateY(0) scale(1);
+}
+.scal-modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+    z-index: 1;
+}
+.scal-modal-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #1E2A3A;
+    margin: 0;
+    letter-spacing: -0.2px;
+}
+.scal-modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: #f0f2f5;
+    color: #718096;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.scal-modal-close:hover { background: #e2e8f0; color: #1E2A3A; }
+.scal-modal-body { padding: 20px 24px; }
+.scal-modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-radius: 0 0 18px 18px;
+}
+
+/* ── Form elements ── */
+.sf-group { margin-bottom: 15px; }
+.sf-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+}
+.sf-label .opt {
+    color: #a0aec0;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 11px;
+}
+.sf-input, .sf-select, .sf-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #1E2A3A;
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+}
+.sf-input:focus, .sf-select:focus, .sf-textarea:focus {
+    border-color: #4299e1;
+    box-shadow: 0 0 0 3px rgba(66,153,225,0.15);
+}
+.sf-input:disabled, .sf-select:disabled, .sf-textarea:disabled {
+    background: #f7f8fa;
+    color: #a0aec0;
+    cursor: not-allowed;
+}
+.sf-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.sf-textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+
+/* Tipo selector */
+.sf-tipos {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+}
+.sf-tipo-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 9px 5px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: #fff;
+    font-size: 11px;
+    color: #4A5568;
+    font-family: inherit;
+    font-weight: 500;
+    line-height: 1.2;
+}
+.sf-tipo-btn:hover { border-color: #cbd5e0; background: #f8f9fb; }
+.sf-tipo-btn.sel {
+    border-color: var(--tc);
+    background: color-mix(in srgb, var(--tc) 12%, white);
+    color: #1E2A3A;
+    font-weight: 700;
+}
+.sf-tipo-btn .ti { font-size: 20px; }
+.sf-tipo-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Checkbox row */
+.sf-check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: #4A5568;
+    padding: 2px 0;
+}
+.sf-check-row input[type=checkbox] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #303845;
+}
+.sf-divider {
+    height: 1px;
+    background: #f0f2f5;
+    margin: 16px 0;
+}
+
+/* Botones del modal */
+.sbtn {
+    padding: 9px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    border: none;
+    white-space: nowrap;
+}
+.sbtn-primary {
+    background: linear-gradient(135deg, #303845 0%, #1E2A3A 100%);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(30,42,58,0.25);
+}
+.sbtn-primary:hover { box-shadow: 0 4px 12px rgba(30,42,58,0.35); transform: translateY(-1px); }
+.sbtn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.sbtn-secondary {
+    background: #fff;
+    border: 1.5px solid #e2e8f0 !important;
+    color: #4A5568;
+}
+.sbtn-secondary:hover { background: #f0f2f5; }
+.sbtn-danger {
+    background: #fff5f5;
+    color: #c53030;
+    border: 1.5px solid #fed7d7 !important;
+}
+.sbtn-danger:hover { background: #fed7d7; }
+
+/* ── Toast ── */
+.scal-toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    z-index: 2000;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    max-width: 320px;
+}
+.scal-toast.show { transform: translateY(0); opacity: 1; }
+.scal-toast.ok  { background: linear-gradient(135deg, #38a169, #2f855a); }
+.scal-toast.err { background: linear-gradient(135deg, #e53e3e, #c53030); }
+.scal-toast.inf { background: linear-gradient(135deg, #3182ce, #2b6cb0); }
+
+/* ── Agenda list ── */
+.scal-agenda-wrap {
+    margin-top: 20px;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+.scal-agenda-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.scal-agenda-title { margin: 0; font-size: 14px; font-weight: 700; color: #1E2A3A; }
+.scal-agenda-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 16px;
+    border-bottom: 1px solid #f8f9fb;
+    transition: background 0.1s;
+}
+.scal-agenda-item:last-child { border-bottom: none; }
+.scal-agenda-item:hover { background: #fafbfc; }
+.scal-agenda-date {
+    min-width: 42px;
+    height: 42px;
+    background: #f0f2f5;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.scal-agenda-date-num { font-size: 16px; font-weight: 800; color: #303845; line-height: 1; }
+.scal-agenda-date-mes { font-size: 9px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; }
+.scal-agenda-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 6px;
+}
+.scal-agenda-pill {
+    padding: 4px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+.scal-agenda-pill:hover { opacity: 0.8; }
+.scal-agenda-pill-auto { cursor: default; }
+.scal-agenda-pill-auto:hover { opacity: 1; }
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+    .scal-cell { min-height: 72px; padding: 4px; }
+    .scal-pill  { display: none; }
+    .scal-more  { display: none; }
+    .scal-day-num { font-size: 12px; width: 22px; height: 22px; }
+    .scal-header { flex-direction: column; align-items: flex-start; }
+    .scal-new-btn { width: 100%; justify-content: center; }
+    .sf-row { grid-template-columns: 1fr; }
+    .sf-tipos { grid-template-columns: repeat(4, 1fr); }
+    .scal-modal { border-radius: 12px; }
+    .scal-modal-header { border-radius: 12px 12px 0 0; }
+    .scal-modal-footer { border-radius: 0 0 12px 12px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
+<div class="scal-header">
+    <div class="scal-header-left">
+        <h1>📅 Calendario</h1>
+        <p>
+            {{ total_eventos_mes }} evento{{ total_eventos_mes|pluralize:"s" }} en {{ nombre_mes }} {{ anio }}
+        </p>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="scal-nav">
+            <a href="?mes={{ mes_ant }}&anio={{ anio_ant }}" class="scal-nav-btn" title="Mes anterior">‹</a>
+            <span class="scal-month-label">{{ nombre_mes }} {{ anio }}</span>
+            <a href="?mes={{ mes_sig }}&anio={{ anio_sig }}" class="scal-nav-btn" title="Mes siguiente">›</a>
+        </div>
+        <a href="?mes={{ hoy.month }}&anio={{ hoy.year }}" class="scal-hoy-btn">Hoy</a>
+        <button class="scal-new-btn" onclick="abrirModalNuevo()">
+            <span style="font-size:17px; line-height:1;">+</span> Nuevo evento
+        </button>
+    </div>
+</div>
+
+<!-- ══ LEYENDA ═════════════════════════════════════════════════════════════ -->
+<div class="scal-legend">
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#f59e0b;"></span>Solicitud</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#8b5cf6;"></span>Vaciado</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#3b82f6;"></span>Entrega</div>
+    <div class="scal-legend-item" style="margin-left:4px; padding-left:12px; border-left:1px solid #e2e8f0;">
+        <span class="scal-legend-dot" style="background:#3b82f6;"></span>Reunión
+    </div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#8b5cf6;"></span>Tarea</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#ef4444;"></span>Vencimiento</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#f59e0b;"></span>Recordatorio</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#10b981;"></span>Feriado</div>
+    <div class="scal-legend-item"><span class="scal-legend-dot" style="background:#06b6d4;"></span>Capacitación</div>
+</div>
+
+<!-- ══ LAYOUT PRINCIPAL ═══════════════════════════════════════════════════ -->
+<div class="scal-wrap">
+
+    <!-- Calendario -->
+    <div>
+        <div class="scal-grid-wrap">
+
+            <!-- Cabecera de días -->
+            <div class="scal-grid">
+                <div class="scal-header-cell">Lun</div>
+                <div class="scal-header-cell">Mar</div>
+                <div class="scal-header-cell">Mié</div>
+                <div class="scal-header-cell">Jue</div>
+                <div class="scal-header-cell">Vie</div>
+                <div class="scal-header-cell weekend">Sáb</div>
+                <div class="scal-header-cell weekend">Dom</div>
+            </div>
+
+            <!-- Semanas -->
+            {% for semana in cal %}
+            <div class="scal-grid">
+                {% for dia in semana %}
+
+                {% if dia == 0 %}
+                <div class="scal-cell empty"></div>
+
+                {% else %}
+                {% with events=eventos_por_dia|get_item:dia %}
+                {% with es_hoy=dia|stringformat:"d" col_idx=forloop.counter %}
+                <div class="scal-cell{% if dia == hoy.day and mes == hoy.month and anio == hoy.year %} today{% endif %}{% if events %} has-events{% endif %}{% if col_idx == 6 or col_idx == 7 %} weekend-day{% endif %}"
+                     onclick="abrirModalFecha('{{ anio }}-{% if mes < 10 %}0{% endif %}{{ mes }}-{% if dia < 10 %}0{% endif %}{{ dia }}')">
+                    <div class="scal-day-num">{{ dia }}</div>
+
+                    {% for evt in events|slice:":3" %}
+                    <div class="scal-pill"
+                         style="border-left-color:{{ evt.color }}; background:{{ evt.color }}1a;"
+                         onclick="event.stopPropagation(); {% if evt.manual %}abrirModalEditar({{ evt.pk }}){% endif %}"
+                         title="{{ evt.tipo }}: {{ evt.titulo }}{% if evt.hora %} · {{ evt.hora }}{% endif %}">
+                        {% if evt.es_privado %}<span class="pill-lock">🔒</span>{% endif %}
+                        {% if evt.hora %}<span class="pill-hora">{{ evt.hora }}</span>{% endif %}
+                        <span class="pill-txt">{{ evt.titulo|truncatechars:21 }}</span>
+                    </div>
+                    {% endfor %}
+
+                    {% if events|length > 3 %}
+                    <button class="scal-more" onclick="event.stopPropagation();" title="Ver todos los eventos de este día">
+                        +{{ events|length|add:"-3" }} más
+                    </button>
+                    {% endif %}
+
+                </div>
+                {% endwith %}
+                {% endwith %}
+                {% endif %}
+
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+        </div><!-- /scal-grid-wrap -->
+    </div><!-- /calendario col -->
+
+    <!-- Sidebar -->
+    <aside class="scal-sidebar">
+
+        <!-- Stats -->
+        <div class="scal-card">
+            <div class="scal-card-header">
+                <h3 class="scal-card-title">📊 {{ nombre_mes }} {{ anio }}</h3>
+            </div>
+            <div class="scal-stat-row">
+                <span class="scal-stat-label">Total eventos</span>
+                <span class="scal-stat-val">{{ total_eventos_mes }}</span>
+            </div>
+        </div>
+
+        <!-- Próximos -->
+        <div class="scal-card">
+            <div class="scal-card-header">
+                <h3 class="scal-card-title">🔜 Próximos eventos</h3>
+            </div>
+            {% if proximos %}
+            {% for ev in proximos %}
+            <div class="scal-proximo" onclick="abrirModalEditar({{ ev.pk }})" title="{{ ev.titulo }}">
+                <div class="scal-proximo-dot" style="background:{{ ev.color }};"></div>
+                <div>
+                    <div class="scal-proximo-titulo">{{ ev.titulo|truncatechars:32 }}</div>
+                    <div class="scal-proximo-fecha">
+                        {{ ev.fecha_inicio|date:"d M Y" }}{% if ev.hora_inicio %} · {{ ev.hora_inicio|time:"H:i" }}{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div style="padding:24px 16px; text-align:center; color:#a0aec0; font-size:13px;">
+                <div style="font-size:28px; margin-bottom:8px;">🗓️</div>
+                No hay eventos próximos
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Tipos -->
+        <div class="scal-card">
+            <div class="scal-card-header">
+                <h3 class="scal-card-title">🎨 Tipos de evento</h3>
+            </div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#3b82f6;"></span> 📅 Reunión</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#8b5cf6;"></span> ✅ Tarea</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#ef4444;"></span> ⏰ Vencimiento</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#f59e0b;"></span> 🔔 Recordatorio</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#10b981;"></span> 🎉 Feriado</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#06b6d4;"></span> 📚 Capacitación</div>
+            <div class="scal-tipo-row"><span class="scal-tipo-dot" style="background:#6b7280;"></span> 📌 Otro</div>
+        </div>
+
+    </aside>
+
+</div><!-- /scal-wrap -->
+
+
+<!-- ══ AGENDA DEL MES ══════════════════════════════════════════════════════ -->
+{% if eventos_lista %}
+<div class="scal-agenda-wrap">
+    <div class="scal-agenda-header">
+        <h3 class="scal-agenda-title">📋 Agenda — {{ nombre_mes }} {{ anio }}</h3>
+        <span style="font-size:12px; color:#718096;">{{ total_eventos_mes }} evento{{ total_eventos_mes|pluralize:"s" }}</span>
+    </div>
+    {% for dia, events in eventos_lista %}
+    <div class="scal-agenda-item">
+        <div class="scal-agenda-date">
+            <div class="scal-agenda-date-num">{{ dia }}</div>
+            <div class="scal-agenda-date-mes">{{ nombre_mes|slice:":3" }}</div>
+        </div>
+        <div class="scal-agenda-pills">
+            {% for evt in events %}
+            <span class="scal-agenda-pill{% if not evt.manual %} scal-agenda-pill-auto{% endif %}"
+                  style="background:{{ evt.color }}16; border-color:{{ evt.color }}40; color:#1E2A3A;"
+                  {% if evt.manual %}onclick="abrirModalEditar({{ evt.pk }})"{% endif %}
+                  title="{% if not evt.manual %}{{ evt.tipo }} (automático){% else %}{{ evt.tipo }} — click para editar{% endif %}">
+                <span style="color:{{ evt.color }}; font-weight:700;">{{ evt.tipo }}</span>{% if evt.hora %} · <strong>{{ evt.hora }}</strong>{% endif %} — {{ evt.titulo|truncatechars:38 }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     MODAL CREAR / EDITAR EVENTO
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="scal-modal-overlay" id="eventoModal" onclick="if(event.target===this)cerrarModal()">
+    <div class="scal-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+        <!-- Header -->
+        <div class="scal-modal-header">
+            <h2 class="scal-modal-title" id="modalTitle">Nuevo evento</h2>
+            <button class="scal-modal-close" onclick="cerrarModal()" aria-label="Cerrar">×</button>
+        </div>
+
+        <!-- Body -->
+        <div class="scal-modal-body">
+
+            <!-- Selector de tipo -->
+            <div class="sf-group">
+                <label class="sf-label">Tipo de evento</label>
+                <div class="sf-tipos" id="tipoGrid">
+                    <button type="button" class="sf-tipo-btn sel" data-tipo="reunion" style="--tc:#3b82f6" onclick="selTipo('reunion')">
+                        <span class="ti">📅</span><span>Reunión</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="tarea" style="--tc:#8b5cf6" onclick="selTipo('tarea')">
+                        <span class="ti">✅</span><span>Tarea</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="vencimiento" style="--tc:#ef4444" onclick="selTipo('vencimiento')">
+                        <span class="ti">⏰</span><span>Venci.</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="recordatorio" style="--tc:#f59e0b" onclick="selTipo('recordatorio')">
+                        <span class="ti">🔔</span><span>Recorda.</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="feriado" style="--tc:#10b981" onclick="selTipo('feriado')">
+                        <span class="ti">🎉</span><span>Feriado</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="capacitacion" style="--tc:#06b6d4" onclick="selTipo('capacitacion')">
+                        <span class="ti">📚</span><span>Capaci.</span>
+                    </button>
+                    <button type="button" class="sf-tipo-btn" data-tipo="otro" style="--tc:#6b7280" onclick="selTipo('otro')">
+                        <span class="ti">📌</span><span>Otro</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Título -->
+            <div class="sf-group">
+                <label class="sf-label" for="m_titulo">Título <span style="color:#dc2626;">*</span></label>
+                <input type="text" class="sf-input" id="m_titulo"
+                       placeholder="Ej: Reunión de planificación mensual" autocomplete="off">
+            </div>
+
+            <!-- Fechas -->
+            <div class="sf-row">
+                <div class="sf-group">
+                    <label class="sf-label" for="m_fecha_inicio">Fecha inicio <span style="color:#dc2626;">*</span></label>
+                    <input type="date" class="sf-input" id="m_fecha_inicio">
+                </div>
+                <div class="sf-group">
+                    <label class="sf-label" for="m_fecha_fin">Fecha fin <span class="opt">(opcional)</span></label>
+                    <input type="date" class="sf-input" id="m_fecha_fin">
+                </div>
+            </div>
+
+            <!-- Horas -->
+            <div class="sf-row">
+                <div class="sf-group">
+                    <label class="sf-label" for="m_hora_inicio">Hora inicio <span class="opt">(opcional)</span></label>
+                    <input type="time" class="sf-input" id="m_hora_inicio">
+                </div>
+                <div class="sf-group">
+                    <label class="sf-label" for="m_hora_fin">Hora fin <span class="opt">(opcional)</span></label>
+                    <input type="time" class="sf-input" id="m_hora_fin">
+                </div>
+            </div>
+
+            <!-- Lugar -->
+            <div class="sf-group">
+                <label class="sf-label" for="m_lugar">Lugar <span class="opt">(opcional)</span></label>
+                <input type="text" class="sf-input" id="m_lugar"
+                       placeholder="Ej: Sala de reuniones, piso 3">
+            </div>
+
+            <!-- Descripción -->
+            <div class="sf-group">
+                <label class="sf-label" for="m_descripcion">Descripción <span class="opt">(opcional)</span></label>
+                <textarea class="sf-textarea sf-input" id="m_descripcion" rows="2"
+                          placeholder="Breve descripción del evento..."></textarea>
+            </div>
+
+            <!-- Notas -->
+            <div class="sf-group">
+                <label class="sf-label" for="m_notas">Notas / Observaciones <span class="opt">(opcional)</span></label>
+                <textarea class="sf-textarea sf-input" id="m_notas" rows="2"
+                          placeholder="Agenda, materiales, puntos clave..."></textarea>
+            </div>
+
+            <div class="sf-divider"></div>
+
+            <!-- Recordatorio + Unidad -->
+            <div class="sf-row">
+                <div class="sf-group">
+                    <label class="sf-label" for="m_recordatorio">Recordatorio</label>
+                    <select class="sf-select sf-input" id="m_recordatorio">
+                        <option value="0">Sin recordatorio</option>
+                        <option value="1">1 día antes</option>
+                        <option value="3">3 días antes</option>
+                        <option value="7">1 semana antes</option>
+                        <option value="14">2 semanas antes</option>
+                    </select>
+                </div>
+                {% if es_admin %}
+                <div class="sf-group">
+                    <label class="sf-label" for="m_unidad">Unidad</label>
+                    <select class="sf-select sf-input" id="m_unidad">
+                        <option value="">— Todas —</option>
+                        {% for u in unidades %}
+                        <option value="{{ u.pk }}">{{ u.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Privado -->
+            <label class="sf-check-row">
+                <input type="checkbox" id="m_privado">
+                🔒 Evento privado
+                <span style="color:#a0aec0; font-size:12px; font-weight:400;">
+                    (solo visible para mí{% if es_admin %} y administradores{% endif %})
+                </span>
+            </label>
+
+        </div><!-- /modal-body -->
+
+        <!-- Footer -->
+        <div class="scal-modal-footer">
+            <div>
+                <button class="sbtn sbtn-danger" id="btnEliminar" onclick="eliminarEvento()" style="display:none;">
+                    🗑 Eliminar
+                </button>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="sbtn sbtn-secondary" onclick="cerrarModal()">Cancelar</button>
+                <button class="sbtn sbtn-primary" id="btnGuardar" onclick="guardarEvento()">
+                    ✅ Guardar evento
+                </button>
+            </div>
+        </div>
+
+    </div><!-- /scal-modal -->
+</div><!-- /overlay -->
+
+<!-- Toast notification -->
+<div class="scal-toast" id="scalToast"></div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ══════════════════════════════════════════
+   SIGMA CALENDARIO — JavaScript
+   ══════════════════════════════════════════ */
+
+const CSRF  = '{{ csrf_token }}';
+const MES   = {{ mes }};
+const ANIO  = {{ anio }};
+
+let pkEditando   = null;
+let tipoActual   = 'reunion';
+let guardando    = false;
+
+const COLORES_TIPO = {
+    reunion:      '#3b82f6',
+    tarea:        '#8b5cf6',
+    vencimiento:  '#ef4444',
+    recordatorio: '#f59e0b',
+    feriado:      '#10b981',
+    capacitacion: '#06b6d4',
+    otro:         '#6b7280',
+};
+
+/* ── Abrir modal para nuevo evento ──────────────────────────────────────── */
+function abrirModalNuevo(fecha = null) {
+    pkEditando = null;
+    resetForm();
+    if (fecha) {
+        _id('m_fecha_inicio').value = fecha;
+        _id('m_fecha_fin').value    = fecha;
+    }
+    _id('modalTitle').textContent      = 'Nuevo evento';
+    _id('btnEliminar').style.display   = 'none';
+    _id('btnGuardar').style.display    = 'inline-flex';
+    _id('btnGuardar').textContent      = '✅ Guardar evento';
+    abrirOverlay();
+}
+
+function abrirModalFecha(fecha) { abrirModalNuevo(fecha); }
+
+/* ── Abrir modal para editar evento ─────────────────────────────────────── */
+function abrirModalEditar(pk) {
+    pkEditando = pk;
+    resetForm();
+    _id('modalTitle').textContent = 'Cargando evento...';
+    abrirOverlay();
+
+    fetch('/eventos/' + pk + '/')
+        .then(r => r.json())
+        .then(d => {
+            if (d.error) { toast(d.error, 'err'); cerrarModal(); return; }
+
+            _id('modalTitle').textContent = d.editable ? 'Editar evento' : 'Detalle del evento';
+            _id('m_titulo').value         = d.titulo || '';
+            _id('m_fecha_inicio').value   = d.fecha_inicio || '';
+            _id('m_fecha_fin').value      = d.fecha_fin || '';
+            _id('m_hora_inicio').value    = d.hora_inicio || '';
+            _id('m_hora_fin').value       = d.hora_fin || '';
+            _id('m_lugar').value          = d.lugar || '';
+            _id('m_descripcion').value    = d.descripcion || '';
+            _id('m_notas').value          = d.notas || '';
+            _id('m_recordatorio').value   = d.recordatorio_dias || 0;
+            _id('m_privado').checked      = !!d.es_privado;
+
+            const uEl = _id('m_unidad');
+            if (uEl && d.unidad_id) uEl.value = d.unidad_id;
+
+            selTipo(d.tipo || 'reunion');
+
+            const editable = d.editable;
+            setFormDisabled(!editable);
+
+            _id('btnEliminar').style.display = editable ? 'inline-flex' : 'none';
+            _id('btnGuardar').style.display  = editable ? 'inline-flex' : 'none';
+            _id('btnGuardar').textContent    = '💾 Actualizar evento';
+        })
+        .catch(() => { toast('Error al cargar el evento', 'err'); cerrarModal(); });
+}
+
+/* ── Guardar / Actualizar ───────────────────────────────────────────────── */
+function guardarEvento() {
+    if (guardando) return;
+
+    const titulo      = _id('m_titulo').value.trim();
+    const fechaInicio = _id('m_fecha_inicio').value;
+
+    if (!titulo)      { toast('El título es obligatorio', 'err'); _id('m_titulo').focus(); return; }
+    if (!fechaInicio) { toast('La fecha de inicio es obligatoria', 'err'); _id('m_fecha_inicio').focus(); return; }
+
+    const payload = {
+        titulo,
+        tipo:             tipoActual,
+        fecha_inicio:     fechaInicio,
+        fecha_fin:        _id('m_fecha_fin').value || fechaInicio,
+        hora_inicio:      _id('m_hora_inicio').value || '',
+        hora_fin:         _id('m_hora_fin').value || '',
+        lugar:            _id('m_lugar').value.trim(),
+        descripcion:      _id('m_descripcion').value.trim(),
+        notas:            _id('m_notas').value.trim(),
+        recordatorio_dias: parseInt(_id('m_recordatorio').value) || 0,
+        es_privado:       _id('m_privado').checked,
+    };
+    const uEl = _id('m_unidad');
+    if (uEl) payload.unidad_id = uEl.value ? parseInt(uEl.value) : null;
+
+    const btn = _id('btnGuardar');
+    guardando = true;
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    const url    = pkEditando ? '/eventos/' + pkEditando + '/editar/' : '/eventos/crear/';
+    const method = pkEditando ? 'PUT' : 'POST';
+
+    fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(d => {
+        guardando = false;
+        btn.disabled = false;
+        if (d.success) {
+            cerrarModal();
+            toast(pkEditando ? '💾 Evento actualizado' : '✅ Evento creado', 'ok');
+            setTimeout(() => location.reload(), 950);
+        } else {
+            btn.textContent = pkEditando ? '💾 Actualizar evento' : '✅ Guardar evento';
+            toast(d.error || 'Error al guardar', 'err');
+        }
+    })
+    .catch(() => {
+        guardando = false;
+        btn.disabled = false;
+        btn.textContent = pkEditando ? '💾 Actualizar evento' : '✅ Guardar evento';
+        toast('Error de conexión. Intenta de nuevo.', 'err');
+    });
+}
+
+/* ── Eliminar ───────────────────────────────────────────────────────────── */
+function eliminarEvento() {
+    if (!pkEditando) return;
+    if (!confirm('¿Eliminar este evento?\n\nEsta acción no se puede deshacer.')) return;
+
+    fetch('/eventos/' + pkEditando + '/eliminar/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF },
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.success) {
+            cerrarModal();
+            toast('🗑 Evento eliminado', 'inf');
+            setTimeout(() => location.reload(), 950);
+        } else {
+            toast(d.error || 'Error al eliminar', 'err');
+        }
+    })
+    .catch(() => toast('Error de conexión', 'err'));
+}
+
+/* ── Helpers ────────────────────────────────────────────────────────────── */
+function _id(id) { return document.getElementById(id); }
+
+function selTipo(tipo) {
+    tipoActual = tipo;
+    document.querySelectorAll('.sf-tipo-btn').forEach(b => {
+        b.classList.toggle('sel', b.dataset.tipo === tipo);
+    });
+}
+
+function resetForm() {
+    const ids = ['m_titulo','m_fecha_inicio','m_fecha_fin','m_hora_inicio','m_hora_fin','m_lugar','m_descripcion','m_notas'];
+    ids.forEach(id => {
+        const el = _id(id);
+        if (el) { el.value = ''; el.disabled = false; }
+    });
+    const rec = _id('m_recordatorio');
+    if (rec) { rec.value = '0'; rec.disabled = false; }
+    const priv = _id('m_privado');
+    if (priv) { priv.checked = false; priv.disabled = false; }
+    const unid = _id('m_unidad');
+    if (unid) { unid.value = ''; unid.disabled = false; }
+    document.querySelectorAll('.sf-tipo-btn').forEach(b => b.disabled = false);
+    selTipo('reunion');
+    guardando = false;
+}
+
+function setFormDisabled(dis) {
+    ['m_titulo','m_fecha_inicio','m_fecha_fin','m_hora_inicio','m_hora_fin','m_lugar','m_descripcion','m_notas','m_recordatorio','m_privado'].forEach(id => {
+        const el = _id(id);
+        if (el) el.disabled = dis;
+    });
+    const uEl = _id('m_unidad');
+    if (uEl) uEl.disabled = dis;
+    document.querySelectorAll('.sf-tipo-btn').forEach(b => b.disabled = dis);
+}
+
+function abrirOverlay() {
+    _id('eventoModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    // Foco en el título
+    setTimeout(() => { const t = _id('m_titulo'); if (t && !t.disabled) t.focus(); }, 280);
+}
+
+function cerrarModal() {
+    _id('eventoModal').classList.remove('open');
+    document.body.style.overflow = '';
+    pkEditando = null;
+    guardando  = false;
+}
+
+/* ── Toast ──────────────────────────────────────────────────────────────── */
+function toast(msg, tipo = 'ok') {
+    const el = _id('scalToast');
+    el.textContent  = msg;
+    el.className    = 'scal-toast ' + tipo + ' show';
+    clearTimeout(el._tmr);
+    el._tmr = setTimeout(() => el.classList.remove('show'), 3600);
+}
+
+/* ── Teclado ────────────────────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') cerrarModal();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const overlay = _id('eventoModal');
+        if (overlay && overlay.classList.contains('open')) guardarEvento();
+    }
+});
+</script>
+{% endblock %}

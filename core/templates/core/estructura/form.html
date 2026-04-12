@@ -1,0 +1,94 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if editando %}Editar{% else %}Nueva{% endif %} Unidad{% endblock %}
+
+{% block content %}
+<div style="max-width:680px; margin:0 auto;">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+        <a href="{% url 'lista_estructura' %}" style="color:#718096; text-decoration:none; font-size:14px;">← Estructura</a>
+        <span style="color:#cbd5e0;">/</span>
+        <h1 style="margin:0; font-size:20px; font-weight:700; color:#1E2A3A;">
+            {% if editando %}Editar: {{ unidad.nombre }}{% else %}Nueva unidad{% endif %}
+        </h1>
+    </div>
+
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:28px;">
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- Nombre -->
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">
+                    Nombre <span style="color:#dc2626;">*</span>
+                </label>
+                <input type="text" name="nombre"
+                       value="{{ unidad.nombre|default:'' }}"
+                       required
+                       style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;"
+                       placeholder="Nombre oficial de la unidad">
+            </div>
+
+            <!-- Código + Tipo (2 columnas) -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Código</label>
+                    <input type="text" name="codigo"
+                           value="{{ unidad.codigo|default:'' }}"
+                           style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:monospace;"
+                           placeholder="Ej: GM-001">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Tipo</label>
+                    <select name="tipo" style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit; background:#fff;">
+                        {% for val, label in tipos %}
+                        <option value="{{ val }}" {% if unidad.tipo == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Padre -->
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Depende de (padre)</label>
+                <select name="padre" style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit; background:#fff;">
+                    <option value="">— Sin padre (raíz) —</option>
+                    {% for item in padres %}
+                    <option value="{{ item.pk }}"
+                        {% if unidad.padre_id == item.pk %}selected{% endif %}>
+                        {{ item.label }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <small style="color:#a0aec0; font-size:12px;">Las unidades raíz son las de mayor jerarquía (Alcaldía, Concejo, etc.)</small>
+            </div>
+
+            <!-- Descripción -->
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Descripción / Misión</label>
+                <textarea name="descripcion" rows="4"
+                          style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit; resize:vertical;"
+                          placeholder="Misión o funciones principales de esta unidad">{{ unidad.descripcion|default:'' }}</textarea>
+            </div>
+
+            <!-- Activo -->
+            <div style="margin-bottom:28px; display:flex; align-items:center; gap:10px;">
+                <input type="checkbox" name="activo" value="1" id="activo"
+                       {% if not editando or unidad.activo %}checked{% endif %}
+                       style="width:16px; height:16px; cursor:pointer;">
+                <label for="activo" style="font-size:14px; color:#4A5568; cursor:pointer;">Unidad activa</label>
+            </div>
+
+            <!-- Botones -->
+            <div style="display:flex; gap:12px; justify-content:flex-end;">
+                <a href="{% url 'lista_estructura' %}"
+                   style="padding:10px 20px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:14px; font-weight:600;">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        style="background:#303845; color:#fff; padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                    {% if editando %}Guardar cambios{% else %}Crear unidad{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

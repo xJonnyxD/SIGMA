@@ -1,0 +1,145 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ plantilla.titulo }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ plantilla.titulo }}</h1>
+        <p class="subtitle">
+            Creado por {{ plantilla.creado_por.get_full_name|default:plantilla.creado_por.username }}
+            · {{ plantilla.fecha_creacion|date:"d/m/Y" }}
+            {% if plantilla.fecha_limite %}
+                · Límite: {{ plantilla.fecha_limite|date:"d/m/Y" }}
+                {% if plantilla.esta_vencida %}<span class="badge badge-danger">Vencido</span>{% endif %}
+            {% endif %}
+        </p>
+    </div>
+    <div style="display:flex; gap:10px">
+        <a href="{% url 'editar_vaciado' plantilla.pk %}" class="btn btn-secondary">✏️ Editar</a>
+        <a href="{% url 'lista_vaciados' %}" class="btn btn-secondary">← Volver</a>
+    </div>
+</div>
+
+<!-- Progreso general -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 24px">
+    <div class="stat-card">
+        <div class="stat-number">{{ progreso.total }}</div>
+        <div class="stat-label">Unidades destinatarias</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number" style="color: #38a169">{{ progreso.enviadas }}</div>
+        <div class="stat-label">Respuestas enviadas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ progreso.porcentaje }}%</div>
+        <div class="stat-label">Completado</div>
+    </div>
+</div>
+
+<!-- Barra de progreso -->
+<div style="background:#e2e8f0; border-radius:8px; height:12px; margin-bottom:28px; overflow:hidden">
+    <div style="height:100%; width:{{ progreso.porcentaje }}%; background: var(--color-primary, #303845); border-radius:8px; transition:width 0.4s ease"></div>
+</div>
+
+{% if plantilla.instrucciones %}
+<div class="alert alert-info" style="margin-bottom:24px">
+    <strong>Instrucciones:</strong> {{ plantilla.instrucciones }}
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px">
+    <!-- Respuestas recibidas -->
+    <div>
+        <h3 style="margin-bottom:14px">Respuestas recibidas ({{ respuestas.count }})</h3>
+        {% if respuestas %}
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Unidad</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resp in respuestas %}
+                    <tr>
+                        <td>{{ resp.unidad.nombre }}</td>
+                        <td>
+                            {% if resp.estado == 'enviado' %}
+                                <span class="badge badge-success">Enviado</span>
+                            {% else %}
+                                <span class="badge badge-secondary">Borrador</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if resp.fecha_envio %}
+                                {{ resp.fecha_envio|date:"d/m/Y H:i" }}
+                            {% else %}
+                                {{ resp.fecha_actualizacion|date:"d/m/Y H:i" }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if resp.estado == 'enviado' %}
+                            <a href="{% url 'ver_respuesta_vaciado' resp.pk %}" class="btn-action" title="Ver respuesta">👁️</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">Aún no hay respuestas.</p>
+        {% endif %}
+    </div>
+
+    <!-- Unidades pendientes -->
+    <div>
+        <h3 style="margin-bottom:14px">Pendientes ({{ unidades_pendientes.count }})</h3>
+        {% if unidades_pendientes %}
+        <ul class="simple-list">
+            {% for unidad in unidades_pendientes %}
+            <li class="list-item">
+                <span>{{ unidad.nombre }}</span>
+                <small class="text-muted">{{ unidad.get_tipo_display }}</small>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state" style="padding: 20px 0">
+            <p style="color: #38a169">Todas las unidades han respondido.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Campos del formulario -->
+<div style="margin-top:32px">
+    <h3 style="margin-bottom:14px">Campos del formulario ({{ plantilla.campos.count }})</h3>
+    {% if plantilla.campos.all %}
+    <ol style="padding-left:20px">
+        {% for campo in plantilla.campos.all %}
+        <li style="margin-bottom:8px; padding:8px 0; border-bottom:1px solid #e2e8f0">
+            <strong>{{ campo.etiqueta }}</strong>
+            <span class="badge" style="background:#ebf4ff; color:#2b6cb0; margin-left:8px">
+                {{ campo.get_tipo_display }}
+            </span>
+            {% if campo.requerido %}
+                <span class="badge badge-danger" style="margin-left:4px">Obligatorio</span>
+            {% endif %}
+            {% if campo.texto_ayuda %}
+                <small class="text-muted d-block">{{ campo.texto_ayuda }}</small>
+            {% endif %}
+            {% if campo.opciones %}
+                <small class="text-muted d-block">Opciones: {{ campo.opciones|join:", " }}</small>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-muted">Sin campos definidos.</p>
+    {% endif %}
+</div>
+{% endblock %}

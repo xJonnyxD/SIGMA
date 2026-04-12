@@ -1,0 +1,21 @@
+{# Partial reutilizable de paginación. Uso: {% include 'core/_paginacion.html' with page=page %} #}
+{% if page.has_other_pages %}
+<nav class="pagination-bar" aria-label="Paginación">
+    {% if page.has_previous %}
+    <a href="?page={{ page.previous_page_number }}{{ querystring }}" class="pagination-btn">← Anterior</a>
+    {% else %}
+    <span class="pagination-btn disabled">← Anterior</span>
+    {% endif %}
+
+    <span class="pagination-info">
+        Pág. <strong>{{ page.number }}</strong> de {{ page.paginator.num_pages }}
+        <span class="pagination-total">({{ page.paginator.count }} registros)</span>
+    </span>
+
+    {% if page.has_next %}
+    <a href="?page={{ page.next_page_number }}{{ querystring }}" class="pagination-btn">Siguiente →</a>
+    {% else %}
+    <span class="pagination-btn disabled">Siguiente →</span>
+    {% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,125 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ plantilla.titulo }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ plantilla.titulo }}</h1>
+        <p class="subtitle">{{ unidad.nombre }}</p>
+    </div>
+    <a href="{% url 'mis_vaciados_vaciado' %}" class="btn btn-secondary">← Mis vaciados</a>
+</div>
+
+{% if plantilla.instrucciones %}
+<div class="alert alert-info" style="margin-bottom: 24px">
+    <strong>Instrucciones:</strong> {{ plantilla.instrucciones }}
+</div>
+{% endif %}
+
+{% if plantilla.fecha_limite %}
+<div class="alert {% if plantilla.esta_vencida %}alert-error{% else %}alert-warning{% endif %}" style="margin-bottom: 20px">
+    <strong>Fecha límite:</strong> {{ plantilla.fecha_limite|date:"d/m/Y" }}
+    {% if plantilla.esta_vencida %} — Este vaciado está vencido.{% endif %}
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="form-respuesta">
+    {% csrf_token %}
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+        {% for item in campos_con_valor %}
+        {% with campo=item.campo %}
+        <div class="form-card">
+            <label class="form-label {% if campo.requerido %}required{% endif %}">
+                {{ campo.etiqueta }}
+            </label>
+            {% if campo.texto_ayuda %}
+            <small class="text-muted d-block" style="margin-bottom: 6px">{{ campo.texto_ayuda }}</small>
+            {% endif %}
+
+            {% if campo.tipo == 'texto' %}
+                <input type="text" name="campo_{{ campo.pk }}" class="form-control"
+                    value="{{ item.valor }}" {% if campo.requerido %}required{% endif %}>
+
+            {% elif campo.tipo == 'texto_largo' %}
+                <textarea name="campo_{{ campo.pk }}" class="form-control" rows="4"
+                    {% if campo.requerido %}required{% endif %}>{{ item.valor }}</textarea>
+
+            {% elif campo.tipo == 'numero' %}
+                <input type="number" name="campo_{{ campo.pk }}" class="form-control"
+                    value="{{ item.valor }}" step="any" {% if campo.requerido %}required{% endif %}>
+
+            {% elif campo.tipo == 'fecha' %}
+                <input type="date" name="campo_{{ campo.pk }}" class="form-control"
+                    value="{{ item.valor }}" {% if campo.requerido %}required{% endif %}>
+
+            {% elif campo.tipo == 'seleccion' %}
+                <select name="campo_{{ campo.pk }}" class="form-control" {% if campo.requerido %}required{% endif %}>
+                    <option value="">— Selecciona una opción —</option>
+                    {% for opcion in campo.opciones %}
+                    <option value="{{ opcion }}" {% if item.valor == opcion %}selected{% endif %}>
+                        {{ opcion }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+            {% elif campo.tipo == 'seleccion_multiple' %}
+                <div style="padding: 8px 0">
+                    {% for opcion in campo.opciones %}
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="campo_{{ campo.pk }}" value="{{ opcion }}"
+                            {% if opcion in item.valor %}checked{% endif %}>
+                        {{ opcion }}
+                    </label>
+                    {% endfor %}
+                </div>
+
+            {% elif campo.tipo == 'si_no' %}
+                <div style="display: flex; gap: 20px; padding: 8px 0">
+                    <label class="checkbox-label">
+                        <input type="radio" name="campo_{{ campo.pk }}" value="Sí"
+                            {% if item.valor == 'Sí' %}checked{% endif %}
+                            {% if campo.requerido %}required{% endif %}>
+                        Sí
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="radio" name="campo_{{ campo.pk }}" value="No"
+                            {% if item.valor == 'No' %}checked{% endif %}>
+                        No
+                    </label>
+                </div>
+
+            {% elif campo.tipo == 'archivo' %}
+                {% if item.archivo %}
+                <p style="margin-bottom:6px">
+                    <small class="text-muted">Archivo actual:</small>
+                    <a href="{{ item.archivo.url }}" target="_blank" class="link-primary">
+                        {{ item.archivo.name|slice:"10:" }}
+                    </a>
+                </p>
+                {% endif %}
+                <input type="file" name="campo_{{ campo.pk }}" class="form-control"
+                    {% if campo.requerido and not item.archivo %}required{% endif %}>
+            {% endif %}
+        </div>
+        {% endwith %}
+        {% endfor %}
+    </div>
+
+    {% if not campos_con_valor %}
+    <div class="empty-state"><p>Este formulario no tiene campos aún.</p></div>
+    {% else %}
+    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px">
+        {% if plantilla.permite_borrador %}
+        <button type="submit" name="accion" value="borrador" class="btn btn-secondary">
+            💾 Guardar borrador
+        </button>
+        {% endif %}
+        <button type="submit" name="accion" value="enviar" class="btn btn-primary"
+            onclick="return confirm('¿Estás seguro de enviar? No podrás modificarlo después.')">
+            Enviar respuesta
+        </button>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}

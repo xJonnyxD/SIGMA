@@ -1,0 +1,323 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Visor Maestro{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos exclusivos de esta vista */
+    .archivo-info {
+        background: var(--bg);
+        padding: 4px 8px;
+        border-radius: var(--radius-full);
+        transition: background var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .archivo-info:hover { background: var(--border); }
+    .archivo-icono      { font-size: 16px; }
+    .archivo-tamano     { font-size: 11px; color: var(--text-muted); }
+
+    .btn-archivo {
+        padding: 2px 4px;
+        border-radius: 4px;
+        color: var(--primary);
+        text-decoration: none;
+    }
+    .btn-archivo:hover { background: var(--border); }
+
+    .es-imagen .archivo-icono {
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+    .btn-historial {
+        display: inline-flex;
+        padding: 4px 8px;
+        background: var(--bg);
+        color: var(--primary);
+        text-decoration: none;
+        border-radius: var(--radius);
+        font-size: 12px;
+        transition: background var(--transition);
+    }
+    .btn-historial:hover { background: var(--border); }
+
+    /* Modal imagen */
+    #modalImagen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.82);
+        z-index: 2000;
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-inner { position: relative; max-width: 90%; max-height: 90%; }
+    .modal-close {
+        position: absolute;
+        top: -32px; right: 0;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+        line-height: 1;
+        border: none;
+        background: none;
+    }
+    .modal-footer {
+        text-align: center;
+        color: rgba(255,255,255,0.85);
+        margin-top: 10px;
+        font-size: 13px;
+    }
+    .modal-footer a { color: white; margin-left: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Botones de exportación -->
+<div class="export-buttons">
+    <a href="{% url 'exportar_excel' %}" class="btn btn-primary"><i data-lucide="bar-chart-2" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Exportar a Excel</a>
+    <a href="{% url 'exportar_pdf' %}"   class="btn btn-primary"><i data-lucide="file-text" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Exportar a PDF</a>
+</div>
+
+<!-- Tarjetas de estadísticas -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Total Entregas</h3>
+        <div class="number">{{ total_entregas }}</div>
+        <div class="stat-label">Documentos e informes</div>
+    </div>
+    <div class="stat-card">
+        <h3>Unidades Organizativas</h3>
+        <div class="number">{{ total_unidades }}</div>
+        <div class="stat-label">Direcciones, Gerencias, Unidades</div>
+    </div>
+    <div class="stat-card">
+        <h3>Solicitudes Activas</h3>
+        <div class="number">{{ total_solicitudes }}</div>
+        <div class="stat-label">Pendientes de respuesta</div>
+    </div>
+    <div class="stat-card">
+        <h3>Públicos / Privados</h3>
+        <div class="number">{{ entregas_publicos }} / {{ entregas_privados }}</div>
+        <div class="stat-label">Visibilidad de documentos</div>
+    </div>
+</div>
+
+<!-- Filtros rápidos -->
+<div class="filters">
+    <a href="?periodo=todos&visibilidad={{ filtro_actual.visibilidad }}"
+       class="filter-btn {% if filtro_actual.periodo == 'todos' %}active{% endif %}"><i data-lucide="clipboard" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Todos</a>
+    <a href="?periodo=mensual&visibilidad={{ filtro_actual.visibilidad }}"
+       class="filter-btn {% if filtro_actual.periodo == 'mensual' %}active{% endif %}"><i data-lucide="calendar" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Mensuales</a>
+    <a href="?periodo=trimestral&visibilidad={{ filtro_actual.visibilidad }}"
+       class="filter-btn {% if filtro_actual.periodo == 'trimestral' %}active{% endif %}"><i data-lucide="calendar-range" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Trimestrales</a>
+    <a href="?periodo=semestral&visibilidad={{ filtro_actual.visibilidad }}"
+       class="filter-btn {% if filtro_actual.periodo == 'semestral' %}active{% endif %}"><i data-lucide="bar-chart-2" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Semestrales</a>
+    <a href="?periodo=anual&visibilidad={{ filtro_actual.visibilidad }}"
+       class="filter-btn {% if filtro_actual.periodo == 'anual' %}active{% endif %}"><i data-lucide="trending-up" style="width:16px;height:16px;display:inline-block;vertical-align:-2px;"></i> Anuales</a>
+
+    <span style="width:8px;"></span>
+
+    <a href="?visibilidad=publico&periodo={{ filtro_actual.periodo }}"
+       class="filter-btn {% if filtro_actual.visibilidad == 'publico' %}active{% endif %}">🌍 Públicos</a>
+    <a href="?visibilidad=privado&periodo={{ filtro_actual.periodo }}"
+       class="filter-btn {% if filtro_actual.visibilidad == 'privado' %}active{% endif %}">🔒 Privados</a>
+
+    {% if filtro_actual.periodo != 'todos' or filtro_actual.visibilidad != 'todos' %}
+    <a href="?periodo=todos&visibilidad=todos"
+       class="filter-btn" style="background:var(--danger-bg);color:var(--danger);border-color:var(--danger);">✖ Limpiar</a>
+    {% endif %}
+</div>
+
+<!-- Layout principal -->
+<div class="grid-2-1">
+
+    <!-- Entregas recientes -->
+    <div class="card">
+        <h2>📄 Entregas
+            {% if filtro_actual.periodo != 'todos' %}({{ filtro_actual.periodo|capfirst }}){% endif %}
+            {% if filtro_actual.visibilidad != 'todos' %}({{ filtro_actual.visibilidad|capfirst }}){% endif %}
+        </h2>
+        <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Unidad</th>
+                    <th>Periodicidad</th>
+                    <th>Visibilidad</th>
+                    <th>Fecha</th>
+                    <th>Archivo</th>
+                    <th>Historial</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in entregas_recientes %}
+                <tr>
+                    <td>{{ e.nombre_informe|truncatechars:30 }}</td>
+                    <td>{{ e.unidad.nombre|truncatechars:25 }}</td>
+                    <td><span class="badge {{ e.periodicidad }}">{{ e.get_periodicidad_display }}</span></td>
+                    <td><span class="badge {{ e.visibilidad }}">{{ e.get_visibilidad_display }}</span></td>
+                    <td>{{ e.fecha_creacion|date:"d/m/Y" }}</td>
+                    <td>
+                        {% if e.archivo_adjunto %}
+                        <div class="archivo-info" data-id="{{ e.id }}">
+                            <span class="archivo-icono" id="icono-{{ e.id }}">📄</span>
+                            <span class="archivo-tamano" id="tamano-{{ e.id }}"></span>
+                            <a href="{% url 'ver_archivo' e.id %}" target="_blank" class="btn-archivo" title="Ver">👁️</a>
+                            <a href="{% url 'descargar_archivo' e.id %}" class="btn-archivo" title="Descargar">⬇️</a>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">Sin archivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'historial_entrega' e.id %}" class="btn-historial" title="Ver historial">📋</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align:center;padding:30px;" class="text-muted">
+                        🕳️ No hay entregas con esos filtros
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="mt-20 text-right">
+            <a href="{% url 'subir_entrega' %}" class="btn btn-primary">➕ Nueva entrega</a>
+        </div>
+    </div>
+
+    <!-- Top unidades -->
+    <div class="card">
+        <h2>🏢 Top Unidades</h2>
+        <table>
+            <thead>
+                <tr><th>Unidad</th><th>Entregas</th></tr>
+            </thead>
+            <tbody>
+                {% for unidad in unidades_top %}
+                <tr>
+                    <td>{{ unidad.nombre|truncatechars:30 }}</td>
+                    <td><strong>{{ unidad.num_entregas }}</strong></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" class="text-muted text-center">Sin entregas aún</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="mt-20">
+            <h3 style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-secondary);">
+                📊 Por periodicidad
+            </h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span class="badge mensual">Mensual: {{ entregas_mensuales }}</span>
+                <span class="badge trimestral">Trimestral: {{ entregas_trimestrales }}</span>
+                <span class="badge semestral">Semestral: {{ entregas_semestrales }}</span>
+                <span class="badge anual">Anual: {{ entregas_anuales }}</span>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /.grid-2-1 -->
+
+<!-- Solicitudes activas -->
+<div class="card mt-20">
+    <h2>⚠️ Solicitudes Puntuales Activas</h2>
+    <div style="overflow-x:auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Fecha límite</th>
+                <th>Dirigido a</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in solicitudes_activas %}
+            <tr>
+                <td>{{ s.titulo }}</td>
+                <td>{{ s.fecha_limite|date:"d/m/Y" }}</td>
+                <td>
+                    {% if s.dirigido_a_todas %}Todas las unidades
+                    {% else %}{{ s.unidades_especificas.count }} unidad(es){% endif %}
+                </td>
+                <td><span class="badge puntual">Activa</span></td>
+                <td>
+                    <a href="/admin/core/solicitudpuntual/{{ s.id }}/change/" class="btn btn-secondary btn-sm">Ver</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align:center;padding:30px;" class="text-muted">
+                    ✅ No hay solicitudes activas
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="mt-20 text-right">
+        <a href="/admin/core/solicitudpuntual/add/" class="btn btn-primary">➕ Nueva solicitud</a>
+    </div>
+</div>
+
+<!-- Modal vista previa de imágenes -->
+<div id="modalImagen">
+    <div class="modal-inner">
+        <button class="modal-close" onclick="cerrarModal()" aria-label="Cerrar">&times;</button>
+        <img id="imagenModal" src="" style="max-width:100%;max-height:80vh;border-radius:var(--radius-lg);">
+        <div class="modal-footer">
+            <span id="nombreModal"></span> · <span id="tamanoModal"></span>
+            <a id="descargarModal" href="#">⬇️ Descargar</a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function verImagen(url, nombre, tamano) {
+    document.getElementById('imagenModal').src = url;
+    document.getElementById('nombreModal').textContent = nombre;
+    document.getElementById('tamanoModal').textContent = tamano;
+    const m = url.match(/\/media\/entregas\/(\d+)\//);
+    if (m) document.getElementById('descargarModal').href = `/descargar-archivo/${m[1]}/`;
+    document.getElementById('modalImagen').style.display = 'flex';
+}
+
+function cerrarModal() {
+    document.getElementById('modalImagen').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.archivo-info').forEach(function (container) {
+        const id = container.dataset.id;
+        fetch(`/info-archivo/${id}/`)
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById(`icono-${id}`).textContent = data.icono;
+                document.getElementById(`tamano-${id}`).textContent = data.tamano;
+                if (data.es_imagen) {
+                    container.classList.add('es-imagen');
+                    container.style.cursor = 'pointer';
+                    container.addEventListener('click', function (e) {
+                        if (!e.target.classList.contains('btn-archivo'))
+                            verImagen(data.url_archivo, data.nombre, data.tamano);
+                    });
+                }
+            })
+            .catch(e => console.error('Error archivo:', e));
+    });
+});
+</script>
+{% endblock %}

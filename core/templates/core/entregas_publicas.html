@@ -1,0 +1,566 @@
+{% extends "core/base.html" %}
+{% block title %}Entregas Públicas{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== CONTENEDOR ===== */
+    .content-wrapper {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    h1 {
+        color: #303845;
+        font-size: 28px;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    .subtitle {
+        color: #666;
+        font-size: 15px;
+        margin-bottom: 30px;
+        font-weight: 400;
+    }
+
+    /* ===== FILTROS Y BÚSQUEDA ===== */
+    .filters-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .filter-group label {
+        font-weight: 600;
+        color: #303845;
+        margin-bottom: 6px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .filter-group input,
+    .filter-group select {
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        background: white;
+        transition: all 0.3s;
+    }
+
+    .filter-group input:hover,
+    .filter-group select:hover {
+        border-color: #999;
+    }
+
+    .filter-group input:focus,
+    .filter-group select:focus {
+        outline: none;
+        border-color: #303845;
+        box-shadow: 0 0 0 3px rgba(48, 56, 69, 0.1);
+    }
+
+    .btn-filter {
+        background: #303845;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        height: 42px;
+        width: 100%;
+        transition: all 0.3s;
+    }
+
+    .btn-filter:hover {
+        background: #4A5568;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .btn-reset {
+        background: #e2e8f0;
+        color: #1E2A3A;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        height: 42px;
+        transition: all 0.3s;
+    }
+
+    .btn-reset:hover {
+        background: #cbd5e0;
+        transform: translateY(-2px);
+    }
+
+    /* ===== TABLA ===== */
+    .table-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        text-align: left;
+        padding: 14px 12px;
+        background: #f8f9fa;
+        color: #555;
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-bottom: 2px solid #eee;
+    }
+
+    td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #eee;
+        color: #666;
+        font-size: 14px;
+    }
+
+    tr:hover {
+        background: #f8f9fa;
+    }
+
+    tbody tr {
+        transition: all 0.2s;
+    }
+
+    /* ===== COLUMNAS ESPECÍFICAS ===== */
+    .nombre-entrega {
+        font-weight: 600;
+        color: #303845;
+    }
+
+    .unidad-name {
+        color: #555;
+        font-size: 13px;
+    }
+
+    .periodo-badge {
+        background: #e3f2fd;
+        color: #1976d2;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-block;
+    }
+
+    .periodicidad-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+    }
+
+    .periodicidad-badge.mensual {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .periodicidad-badge.trimestral {
+        background: #fff3e0;
+        color: #f57c00;
+    }
+
+    .periodicidad-badge.semestral {
+        background: #e8f5e8;
+        color: #388e3c;
+    }
+
+    .periodicidad-badge.anual {
+        background: #f3e5f5;
+        color: #7b1fa2;
+    }
+
+    .fecha-creacion {
+        color: #999;
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    /* ===== ESTADO VACÍO ===== */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+    }
+
+    .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+
+    .empty-state h3 {
+        margin-bottom: 8px;
+        color: #666;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .empty-state p {
+        color: #999;
+        font-size: 14px;
+    }
+
+    /* ===== PAGINACIÓN ===== */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 25px;
+        flex-wrap: wrap;
+    }
+
+    .pagination a,
+    .pagination span {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        text-decoration: none;
+        color: #333;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.3s;
+    }
+
+    .pagination a:hover {
+        background: #f0f2f5;
+        border-color: #999;
+    }
+
+    .pagination .current {
+        background: #303845;
+        color: white;
+        border-color: #303845;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+        .filters-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        h1 {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .filters-card {
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .filters-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .table-container {
+            padding: 15px;
+            overflow-x: auto;
+        }
+
+        th {
+            padding: 12px 8px;
+            font-size: 11px;
+        }
+
+        td {
+            padding: 12px 8px;
+            font-size: 13px;
+        }
+
+        .nombre-entrega {
+            font-size: 13px;
+        }
+
+        .unidad-name {
+            font-size: 12px;
+        }
+
+        .periodo-badge {
+            font-size: 11px;
+            padding: 3px 6px;
+        }
+
+        .periodicidad-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+        }
+
+        .fecha-creacion {
+            font-size: 12px;
+        }
+
+        .empty-state {
+            padding: 40px 15px;
+        }
+
+        .empty-state-icon {
+            font-size: 40px;
+        }
+
+        .empty-state h3 {
+            font-size: 15px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        .pagination {
+            margin-top: 20px;
+            gap: 6px;
+        }
+
+        .pagination a,
+        .pagination span {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        h1 {
+            font-size: 20px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .filters-card {
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .filters-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+        }
+
+        .filter-group input,
+        .filter-group select,
+        .btn-filter,
+        .btn-reset {
+            font-size: 13px;
+            padding: 9px 10px;
+            height: auto;
+        }
+
+        .table-container {
+            padding: 12px;
+        }
+
+        th {
+            padding: 10px 6px;
+            font-size: 10px;
+        }
+
+        td {
+            padding: 10px 6px;
+            font-size: 12px;
+        }
+
+        .nombre-entrega {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .unidad-name {
+            font-size: 11px;
+        }
+
+        .periodo-badge,
+        .periodicidad-badge {
+            font-size: 9px;
+            padding: 2px 6px;
+        }
+
+        .fecha-creacion {
+            font-size: 11px;
+        }
+
+        .empty-state {
+            padding: 30px 12px;
+        }
+
+        .empty-state-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state h3 {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .empty-state p {
+            font-size: 12px;
+        }
+
+        .pagination {
+            margin-top: 15px;
+            gap: 4px;
+        }
+
+        .pagination a,
+        .pagination span {
+            padding: 5px 8px;
+            font-size: 11px;
+        }
+
+        /* Tabla responsive - ocultar columnas en móvil */
+        .th-periodo,
+        .td-periodo {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-wrapper">
+    <h1>🌍 Entregas Públicas</h1>
+    <p class="subtitle">Informes y documentos disponibles para la ciudadanía</p>
+
+    <!-- Filtros -->
+    {% if unidades_disponibles or periodicidades %}
+    <div class="filters-card">
+        <form method="get" action="{% url 'entregas_publicas' %}" id="filtros-form">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="unidad">🏢 Unidad</label>
+                    <select name="unidad" id="unidad">
+                        <option value="">-- Todas las unidades --</option>
+                        {% for unidad in unidades_disponibles %}
+                        <option value="{{ unidad.id }}" {% if request.GET.unidad|stringformat:"s" == unidad.id|stringformat:"s" %}selected{% endif %}>
+                            {{ unidad.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="periodicidad">📅 Periodicidad</label>
+                    <select name="periodicidad" id="periodicidad">
+                        <option value="">-- Todas --</option>
+                        {% for periodo in periodicidades %}
+                        <option value="{{ periodo }}" {% if request.GET.periodicidad == periodo %}selected{% endif %}>
+                            {{ periodo|capfirst }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="busqueda">🔍 Búsqueda</label>
+                    <input type="text" name="busqueda" id="busqueda" placeholder="Nombre del informe..." value="{{ request.GET.busqueda }}">
+                </div>
+
+                <div class="filter-group">
+                    <button type="submit" class="btn-filter">🔍 Filtrar</button>
+                </div>
+
+                {% if request.GET.unidad or request.GET.periodicidad or request.GET.busqueda %}
+                <div class="filter-group">
+                    <a href="{% url 'entregas_publicas' %}" class="btn-reset" style="text-align: center; display: flex; align-items: center; justify-content: center; text-decoration: none;">
+                        ✖ Limpiar
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Tabla de entregas -->
+    <div class="table-container">
+        {% if entregas %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>📄 Nombre</th>
+                        <th>🏢 Unidad</th>
+                        <th class="th-periodo">📅 Período</th>
+                        <th>📊 Periodicidad</th>
+                        <th>📆 Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in page.object_list %}
+                    <tr>
+                        <td class="nombre-entrega">{{ e.nombre_informe|truncatechars:40 }}</td>
+                        <td class="unidad-name" title="{{ e.unidad.nombre }}">{{ e.unidad.nombre|truncatechars:25 }}</td>
+                        <td class="td-periodo">
+                            <span class="periodo-badge">
+                                {{ e.fecha_inicio|date:"d/m" }} - {{ e.fecha_fin|date:"d/m/Y" }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="periodicidad-badge {{ e.periodicidad }}">
+                                {{ e.get_periodicidad_display }}
+                            </span>
+                        </td>
+                        <td class="fecha-creacion">{{ e.fecha_creacion|date:"d/m/Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% include 'core/_paginacion.html' with page=page %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🕳️</div>
+                <h3>No hay entregas disponibles</h3>
+                <p>Intenta ajustar tus filtros de búsqueda</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

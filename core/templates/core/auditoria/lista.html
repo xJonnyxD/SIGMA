@@ -1,0 +1,108 @@
+{% extends 'core/base.html' %}
+{% block title %}Auditoría del Sistema{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:22px; font-weight:700; color:#1E2A3A;">🔍 Auditoría del Sistema</h1>
+        <p style="margin:4px 0 0; color:#718096; font-size:14px;">{{ total }} registros totales</p>
+    </div>
+</div>
+
+<!-- Filtros -->
+<form method="get" style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:16px 20px; margin-bottom:20px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:#4A5568; margin-bottom:4px;">Usuario</label>
+        <input type="text" name="usuario" value="{{ filtro_usuario }}"
+               placeholder="username..."
+               style="padding:8px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:13px; width:160px; font-family:inherit;">
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:#4A5568; margin-bottom:4px;">Acción</label>
+        <select name="accion" style="padding:8px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit; background:#fff;">
+            <option value="">Todas</option>
+            {% for val, label in acciones %}
+            <option value="{{ val }}" {% if filtro_accion == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label style="display:block; font-size:12px; font-weight:600; color:#4A5568; margin-bottom:4px;">Módulo</label>
+        <select name="modulo" style="padding:8px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:13px; font-family:inherit; background:#fff;">
+            <option value="">Todos</option>
+            {% for val, label in modulos %}
+            <option value="{{ val }}" {% if filtro_modulo == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" style="background:#303845; color:#fff; padding:8px 18px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer;">Filtrar</button>
+    {% if filtro_usuario or filtro_accion or filtro_modulo %}
+    <a href="{% url 'lista_auditoria' %}" style="padding:8px 14px; border-radius:8px; border:1px solid #e2e8f0; color:#718096; text-decoration:none; font-size:13px;">Limpiar</a>
+    {% endif %}
+</form>
+
+<!-- Tabla -->
+<div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden;">
+{% if page.object_list %}
+<table style="width:100%; border-collapse:collapse; font-size:13px;">
+    <thead>
+        <tr style="background:#f7f8fa; border-bottom:2px solid #e2e8f0;">
+            <th style="padding:11px 16px; text-align:left; color:#4A5568; font-weight:600; width:140px;">Fecha</th>
+            <th style="padding:11px 16px; text-align:left; color:#4A5568; font-weight:600; width:130px;">Usuario</th>
+            <th style="padding:11px 16px; text-align:center; color:#4A5568; font-weight:600; width:90px;">Acción</th>
+            <th style="padding:11px 16px; text-align:center; color:#4A5568; font-weight:600; width:100px;">Módulo</th>
+            <th style="padding:11px 16px; text-align:left; color:#4A5568; font-weight:600;">Descripción</th>
+            <th style="padding:11px 16px; text-align:left; color:#4A5568; font-weight:600; width:110px;">IP</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in page.object_list %}
+    {% with accion=r.accion %}
+    <tr style="border-bottom:1px solid #f8fafc;">
+        <td style="padding:10px 16px; color:#718096; white-space:nowrap; font-size:12px;">{{ r.fecha|date:"d/m/Y H:i:s" }}</td>
+        <td style="padding:10px 16px; font-weight:600; color:#1E2A3A;">{{ r.usuario.username|default:"—" }}</td>
+        <td style="padding:10px 16px; text-align:center;">
+            {% if accion == 'login' %}
+            <span style="background:#dcfce7; color:#16a34a; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">{{ r.get_accion_display }}</span>
+            {% elif accion == 'logout' %}
+            <span style="background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">{{ r.get_accion_display }}</span>
+            {% elif accion == 'eliminar' %}
+            <span style="background:#fee2e2; color:#dc2626; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">{{ r.get_accion_display }}</span>
+            {% elif accion == 'crear' %}
+            <span style="background:#dbeafe; color:#1d4ed8; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">{{ r.get_accion_display }}</span>
+            {% else %}
+            <span style="background:#fef3c7; color:#d97706; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">{{ r.get_accion_display }}</span>
+            {% endif %}
+        </td>
+        <td style="padding:10px 16px; text-align:center; color:#718096; font-size:12px;">{{ r.get_modulo_display }}</td>
+        <td style="padding:10px 16px; color:#4A5568;">{{ r.descripcion|truncatechars:80|default:"—" }}</td>
+        <td style="padding:10px 16px; color:#a0aec0; font-family:monospace; font-size:12px;">{{ r.ip|default:"—" }}</td>
+    </tr>
+    {% endwith %}
+    {% endfor %}
+    </tbody>
+</table>
+
+<!-- Paginación -->
+{% if page.has_other_pages %}
+<div style="padding:16px 20px; border-top:1px solid #f1f5f9; display:flex; gap:8px; justify-content:center;">
+    {% if page.has_previous %}
+    <a href="?page={{ page.previous_page_number }}&usuario={{ filtro_usuario }}&accion={{ filtro_accion }}&modulo={{ filtro_modulo }}"
+       style="padding:6px 14px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:13px;">← Anterior</a>
+    {% endif %}
+    <span style="padding:6px 14px; font-size:13px; color:#718096;">Pág. {{ page.number }} de {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+    <a href="?page={{ page.next_page_number }}&usuario={{ filtro_usuario }}&accion={{ filtro_accion }}&modulo={{ filtro_modulo }}"
+       style="padding:6px 14px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:13px;">Siguiente →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div style="padding:60px; text-align:center; color:#a0aec0;">
+    <div style="font-size:48px; margin-bottom:12px;">🔍</div>
+    <p>No hay registros de auditoría aún.</p>
+</div>
+{% endif %}
+</div>
+{% endblock %}

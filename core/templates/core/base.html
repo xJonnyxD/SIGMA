@@ -1,0 +1,302 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#303845">
+    <meta name="description" content="SIGMA - Sistema Integrado de Gestión Municipal">
+    <title>SIGMA - {% block title %}Sistema Integrado de Gestión Municipal{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="{% static 'core/css/sigma.css' %}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if user.is_authenticated %}
+    <nav class="navbar">
+        <!-- ── Logo ── -->
+        <div class="navbar-brand">
+            <a href="{% url 'visor_maestro' %}">
+                <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro">
+                <span>SIGMA</span>
+            </a>
+        </div>
+
+        <!-- ── Hamburger (mobile) ── -->
+        <button class="navbar-toggle" id="navToggle" aria-label="Menú" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+
+        <!-- ── Menú principal con dropdowns ── -->
+        <div class="navbar-menu" id="navMenu">
+
+            <!-- Inicio (link directo) -->
+            <a href="{% url 'visor_maestro' %}" data-path="/visor-maestro/"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i> Inicio</a>
+
+            <!-- ▾ Gestión -->
+            <div class="nav-dropdown" data-paths="/mis-entregas/,/subir/,/bandeja-solicitudes/,/comunicados/">
+                <button class="nav-trigger" type="button">
+                    <i data-lucide="clipboard-list" style="width:16px;height:16px;"></i> Gestión <span class="nav-chevron">▼</span>
+                    {% if comunicados_no_leidos > 0 %}<span class="dd-badge" style="margin-left:4px;">{{ comunicados_no_leidos }}</span>{% endif %}
+                </button>
+                <div class="nav-dropdown-menu">
+                    <a href="{% url 'mis_entregas' %}" data-path="/mis-entregas/">
+                        <span class="dd-icon"><i data-lucide="folder" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Mis entregas</span>
+                    </a>
+                    <a href="{% url 'subir_entrega' %}" data-path="/subir/">
+                        <span class="dd-icon"><i data-lucide="upload" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Subir entrega</span>
+                    </a>
+                    <a href="{% url 'bandeja_solicitudes' %}" data-path="/bandeja-solicitudes/">
+                        <span class="dd-icon"><i data-lucide="inbox" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Bandeja solicitudes</span>
+                    </a>
+                    <div class="nav-dropdown-sep"></div>
+                    <a href="{% url 'lista_comunicados' %}" data-path="/comunicados/">
+                        <span class="dd-icon"><i data-lucide="megaphone" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Comunicados</span>
+                        {% if comunicados_no_leidos > 0 %}<span class="dd-badge">{{ comunicados_no_leidos }}</span>{% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <!-- ▾ Reportes -->
+            <div class="nav-dropdown" data-paths="/panel-graficos/,/vaciado/,/calendario/">
+                <button class="nav-trigger" type="button">
+                    <i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i> Reportes <span class="nav-chevron">▼</span>
+                </button>
+                <div class="nav-dropdown-menu">
+                    <a href="{% url 'panel_graficos' %}" data-path="/panel-graficos/">
+                        <span class="dd-icon"><i data-lucide="pie-chart" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Panel de gráficos</span>
+                    </a>
+                    {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'lista_vaciados' %}" data-path="/vaciado/">
+                        <span class="dd-icon"><i data-lucide="file-text" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Vaciado</span>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'mis_vaciados_vaciado' %}" data-path="/vaciado/mis-vaciados/">
+                        <span class="dd-icon"><i data-lucide="file-text" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Mis vaciados</span>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'calendario_vencimientos' %}" data-path="/calendario/">
+                        <span class="dd-icon"><i data-lucide="calendar" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Calendario</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ▾ Herramientas -->
+            <div class="nav-dropdown" data-paths="/drive/,/estructura/,/admin-panel/">
+                <button class="nav-trigger" type="button">
+                    <i data-lucide="wrench" style="width:16px;height:16px;"></i> Herramientas <span class="nav-chevron">▼</span>
+                </button>
+                <div class="nav-dropdown-menu">
+                    <a href="{% url 'drive_home' %}" data-path="/drive/">
+                        <span class="dd-icon"><i data-lucide="hard-drive" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Drive</span>
+                    </a>
+                    {% if user.is_staff or user.is_superuser %}
+                    <div class="nav-dropdown-sep"></div>
+                    <div class="nav-dropdown-label">Administración</div>
+                    <a href="{% url 'lista_estructura' %}" data-path="/estructura/">
+                        <span class="dd-icon"><i data-lucide="building-2" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Estructura organizativa</span>
+                    </a>
+                    <a href="{% url 'admin_dashboard' %}" data-path="/admin-panel/">
+                        <span class="dd-icon"><i data-lucide="settings" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Panel de admin</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div><!-- /.navbar-menu -->
+
+        <!-- ── Spacer ── -->
+        <div class="navbar-spacer"></div>
+
+        <!-- ── Búsqueda ── -->
+        <form class="navbar-search" action="{% url 'busqueda_global' %}" method="get" role="search">
+            <input type="text" name="q" placeholder="Buscar..." class="navbar-search-input"
+                   value="{{ request.GET.q|default:'' }}" autocomplete="off" aria-label="Búsqueda global">
+            <button type="submit" class="navbar-search-btn" aria-label="Buscar"><i data-lucide="search" style="width:14px;height:14px;"></i></button>
+        </form>
+
+        <!-- ── Usuario dropdown ── -->
+        <div class="user-section">
+            <div class="nav-dropdown">
+                <button class="user-trigger" type="button">
+                    {% if user.perfil.foto %}
+                    <img src="{{ user.perfil.foto.url }}" alt="">
+                    {% else %}
+                    <span class="user-avatar-placeholder"><i data-lucide="user" style="width:14px;height:14px;"></i></span>
+                    {% endif %}
+                    <span>{{ user.get_full_name|default:user.username }}</span>
+                    {% if user.is_superuser %}
+                        <small>Super Admin</small>
+                    {% elif user.is_staff %}
+                        <small>Admin</small>
+                    {% endif %}
+                    <span class="nav-chevron">▼</span>
+                </button>
+                <div class="nav-dropdown-menu">
+                    <a href="{% url 'mi_perfil' %}" data-path="/mi-perfil/">
+                        <span class="dd-icon"><i data-lucide="user" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Mi perfil</span>
+                    </a>
+                    {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'lista_auditoria' %}" data-path="/auditoria/">
+                        <span class="dd-icon"><i data-lucide="shield-check" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Auditoría</span>
+                    </a>
+                    {% endif %}
+                    <div class="nav-dropdown-sep"></div>
+                    <a href="{% url 'cerrar_sesion' %}" class="dd-logout">
+                        <span class="dd-icon"><i data-lucide="log-out" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Cerrar sesión</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- ── Toast Container ── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="container">
+        {% if messages %}
+        <script>
+            window.__SIGMA_MESSAGES = [
+                {% for message in messages %}
+                { text: "{{ message|escapejs }}", type: "{{ message.tags|default:'info' }}" }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ];
+        </script>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="footer">
+        <p><i data-lucide="building-2" style="width:14px;height:14px;display:inline-block;vertical-align:-2px;"></i> SIGMA &mdash; Sistema Integrado de Gestión Municipal &copy; {% now "Y" %} San Salvador Centro</p>
+    </footer>
+
+    <script>
+        (function () {
+            var path = window.location.pathname;
+
+            /* ── 1. Marcar enlace activo dentro de dropdowns y menú ── */
+            document.querySelectorAll('.navbar a[data-path]').forEach(function (a) {
+                if (path.startsWith(a.dataset.path)) {
+                    a.classList.add('active');
+                }
+            });
+
+            /* Marcar el trigger del dropdown si tiene un hijo activo */
+            document.querySelectorAll('.nav-dropdown[data-paths]').forEach(function (dd) {
+                var paths = dd.dataset.paths.split(',');
+                for (var i = 0; i < paths.length; i++) {
+                    if (path.startsWith(paths[i].trim())) {
+                        var trigger = dd.querySelector('.nav-trigger');
+                        if (trigger) trigger.classList.add('active');
+                        break;
+                    }
+                }
+            });
+
+            /* ── 2. Hamburger toggle (mobile) ── */
+            var toggle = document.getElementById('navToggle');
+            var menu   = document.getElementById('navMenu');
+            if (toggle && menu) {
+                toggle.addEventListener('click', function () {
+                    var open = menu.classList.toggle('open');
+                    toggle.classList.toggle('open', open);
+                    toggle.setAttribute('aria-expanded', open);
+                });
+            }
+
+            /* ── 3. Dropdown toggle (click — mobile y user dropdown) ── */
+            document.querySelectorAll('.nav-dropdown > .nav-trigger, .nav-dropdown > .user-trigger').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var dd = btn.closest('.nav-dropdown');
+                    var wasOpen = dd.classList.contains('open');
+
+                    /* Cerrar todos los demás dropdowns */
+                    document.querySelectorAll('.nav-dropdown.open').forEach(function (other) {
+                        if (other !== dd) other.classList.remove('open');
+                    });
+
+                    dd.classList.toggle('open', !wasOpen);
+                });
+            });
+
+            /* ── 4. Cerrar dropdowns al hacer clic fuera ── */
+            document.addEventListener('click', function (e) {
+                if (!e.target.closest('.nav-dropdown')) {
+                    document.querySelectorAll('.nav-dropdown.open').forEach(function (dd) {
+                        dd.classList.remove('open');
+                    });
+                }
+            });
+
+            /* ── 5. Cerrar dropdown al presionar Escape ── */
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.nav-dropdown.open').forEach(function (dd) {
+                        dd.classList.remove('open');
+                    });
+                }
+            });
+
+            /* ── 6. Inicializar Lucide Icons ── */
+            if (window.lucide) lucide.createIcons();
+
+            /* ── 7. Toast Notifications ── */
+            var toastIcons = {
+                success: 'check-circle',
+                error: 'x-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+            function showToast(text, type) {
+                var container = document.getElementById('toastContainer');
+                if (!container) return;
+                var toast = document.createElement('div');
+                toast.className = 'toast toast-' + (type || 'info');
+                toast.innerHTML = '<i data-lucide="' + (toastIcons[type] || 'info') + '" class="toast-icon"></i>'
+                    + '<span class="toast-text">' + text + '</span>'
+                    + '<button class="toast-close" onclick="this.parentElement.remove()" aria-label="Cerrar">&times;</button>';
+                container.appendChild(toast);
+                if (window.lucide) lucide.createIcons({ nodes: [toast] });
+                requestAnimationFrame(function() { toast.classList.add('toast-show'); });
+                setTimeout(function() {
+                    toast.classList.remove('toast-show');
+                    toast.classList.add('toast-hide');
+                    setTimeout(function() { toast.remove(); }, 350);
+                }, 5000);
+            }
+
+            /* Mostrar mensajes de Django como toasts */
+            if (window.__SIGMA_MESSAGES) {
+                window.__SIGMA_MESSAGES.forEach(function(m, i) {
+                    setTimeout(function() { showToast(m.text, m.type); }, i * 150);
+                });
+            }
+        })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

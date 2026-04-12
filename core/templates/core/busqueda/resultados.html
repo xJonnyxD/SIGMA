@@ -1,0 +1,149 @@
+{% extends 'core/base.html' %}
+{% block title %}Búsqueda: {{ q }}{% endblock %}
+
+{% block content %}
+<div style="max-width:900px; margin:0 auto;">
+
+    <!-- Buscador principal -->
+    <form method="get" action="" style="margin-bottom:28px;">
+        <div style="display:flex; gap:0; background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <span style="display:flex; align-items:center; padding:0 16px; font-size:20px; color:#a0aec0;">🔍</span>
+            <input type="text" name="q" value="{{ q }}" autofocus placeholder="Buscar en SIGMA..."
+                   style="flex:1; padding:14px 0; font-size:16px; border:none; outline:none; font-family:inherit; color:#1E2A3A;">
+            <button type="submit"
+                    style="background:#303845; color:#fff; border:none; padding:0 24px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">
+                Buscar
+            </button>
+        </div>
+    </form>
+
+    {% if q %}
+    <!-- Resumen -->
+    <div style="margin-bottom:20px;">
+        {% if total > 0 %}
+        <p style="color:#718096; font-size:14px;">
+            <strong style="color:#1E2A3A;">{{ total }}</strong> resultado{{ total|pluralize:"s" }} para
+            "<strong style="color:#303845;">{{ q }}</strong>"
+        </p>
+        {% else %}
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:60px; text-align:center; color:#a0aec0;">
+            <div style="font-size:48px; margin-bottom:12px;">🔍</div>
+            <p style="font-size:16px; margin-bottom:6px;">No se encontraron resultados para "<strong>{{ q }}</strong>"</p>
+            <p style="font-size:13px;">Intenta con otras palabras clave</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if resultados.entregas %}
+    <!-- Entregas -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">📁</span>
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">Entregas</h2>
+            <span style="background:#e2e8f0; color:#4A5568; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px;">{{ resultados.entregas|length }}</span>
+        </div>
+        {% for e in resultados.entregas %}
+        <a href="{% url 'historial_entrega' e.pk %}" style="display:block; padding:12px 20px; border-bottom:1px solid #f8fafc; text-decoration:none; transition:background 0.15s;"
+           onmouseover="this.style.background='#fafbfc'" onmouseout="this.style.background=''">
+            <div style="font-weight:600; color:#1E2A3A; font-size:14px; margin-bottom:2px;">{{ e.nombre_informe }}</div>
+            <div style="font-size:12px; color:#a0aec0;">
+                {{ e.unidad.nombre|default:"—" }}
+                {% if e.fecha_fin %} · Vence {{ e.fecha_fin|date:"d/m/Y" }}{% endif %}
+                · <span style="{% if e.estado == 'entregado' %}color:#16a34a{% elif e.estado == 'pendiente' %}color:#d97706{% else %}color:#dc2626{% endif %};">{{ e.get_estado_display }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resultados.vaciados %}
+    <!-- Vaciados -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">📝</span>
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">Formularios de Vaciado</h2>
+            <span style="background:#e2e8f0; color:#4A5568; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px;">{{ resultados.vaciados|length }}</span>
+        </div>
+        {% for v in resultados.vaciados %}
+        <a href="{% url 'detalle_vaciado' v.pk %}" style="display:block; padding:12px 20px; border-bottom:1px solid #f8fafc; text-decoration:none; transition:background 0.15s;"
+           onmouseover="this.style.background='#fafbfc'" onmouseout="this.style.background=''">
+            <div style="font-weight:600; color:#1E2A3A; font-size:14px; margin-bottom:2px;">{{ v.titulo }}</div>
+            <div style="font-size:12px; color:#a0aec0;">
+                {% if v.descripcion %}{{ v.descripcion|truncatechars:80 }}{% endif %}
+                {% if v.fecha_limite %} · Límite {{ v.fecha_limite|date:"d/m/Y" }}{% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resultados.comunicados %}
+    <!-- Comunicados -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">📢</span>
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">Comunicados</h2>
+            <span style="background:#e2e8f0; color:#4A5568; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px;">{{ resultados.comunicados|length }}</span>
+        </div>
+        {% for c in resultados.comunicados %}
+        <a href="{% url 'detalle_comunicado' c.pk %}" style="display:block; padding:12px 20px; border-bottom:1px solid #f8fafc; text-decoration:none; transition:background 0.15s;"
+           onmouseover="this.style.background='#fafbfc'" onmouseout="this.style.background=''">
+            <div style="font-weight:600; color:#1E2A3A; font-size:14px; margin-bottom:2px;">{{ c.titulo }}</div>
+            <div style="font-size:12px; color:#a0aec0;">{{ c.contenido|truncatechars:100 }}</div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resultados.unidades %}
+    <!-- Unidades (admin) -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">🏛️</span>
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">Unidades Organizativas</h2>
+            <span style="background:#e2e8f0; color:#4A5568; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px;">{{ resultados.unidades|length }}</span>
+        </div>
+        {% for u in resultados.unidades %}
+        <a href="{% url 'detalle_unidad' u.pk %}" style="display:block; padding:12px 20px; border-bottom:1px solid #f8fafc; text-decoration:none; transition:background 0.15s;"
+           onmouseover="this.style.background='#fafbfc'" onmouseout="this.style.background=''">
+            <div style="font-weight:600; color:#1E2A3A; font-size:14px; margin-bottom:2px;">{{ u.nombre }}</div>
+            <div style="font-size:12px; color:#a0aec0;">
+                {% if u.codigo %}Cód. {{ u.codigo }} · {% endif %}
+                {% if u.descripcion %}{{ u.descripcion|truncatechars:80 }}{% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resultados.colaboradores %}
+    <!-- Colaboradores (admin) -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px; overflow:hidden;">
+        <div style="padding:14px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">👥</span>
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">Colaboradores</h2>
+            <span style="background:#e2e8f0; color:#4A5568; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px;">{{ resultados.colaboradores|length }}</span>
+        </div>
+        {% for col in resultados.colaboradores %}
+        <div style="padding:12px 20px; border-bottom:1px solid #f8fafc;">
+            <div style="font-weight:600; color:#1E2A3A; font-size:14px; margin-bottom:2px;">
+                {{ col.usuario.get_full_name|default:col.usuario.username }}
+            </div>
+            <div style="font-size:12px; color:#a0aec0;">
+                {{ col.cargo|default:"Sin cargo" }}{% if col.unidad %} · {{ col.unidad.nombre }}{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Sin búsqueda -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:60px; text-align:center; color:#a0aec0;">
+        <div style="font-size:48px; margin-bottom:12px;">🔍</div>
+        <p>Escribe al menos 2 caracteres para buscar</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if editando %}Editar{% else %}Nuevo{% endif %} Comunicado{% endblock %}
+
+{% block content %}
+<div style="max-width:700px; margin:0 auto;">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+        <a href="{% url 'admin_lista_comunicados' %}" style="color:#718096; text-decoration:none; font-size:14px;">← Comunicados</a>
+        <span style="color:#cbd5e0;">/</span>
+        <h1 style="margin:0; font-size:20px; font-weight:700; color:#1E2A3A;">
+            {% if editando %}Editar comunicado{% else %}Nuevo comunicado{% endif %}
+        </h1>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:16px;">
+            <h3 style="margin:0 0 18px; font-size:15px; font-weight:700; color:#1E2A3A;">Contenido</h3>
+
+            <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Título <span style="color:#dc2626;">*</span></label>
+                <input type="text" name="titulo" value="{{ comunicado.titulo|default:'' }}" required
+                       style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Contenido <span style="color:#dc2626;">*</span></label>
+                <textarea name="contenido" rows="8" required
+                          style="width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit; resize:vertical;">{{ comunicado.contenido|default:'' }}</textarea>
+            </div>
+
+            <div style="margin-bottom:0;">
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Archivo adjunto</label>
+                {% if comunicado.archivo_adjunto %}
+                <p style="font-size:13px; color:#718096; margin:0 0 6px;">Actual: <a href="{{ comunicado.archivo_adjunto.url }}" target="_blank" style="color:#4A5568;">{{ comunicado.archivo_adjunto.name }}</a></p>
+                {% endif %}
+                <input type="file" name="archivo_adjunto"
+                       style="font-size:13px; color:#4A5568;">
+            </div>
+        </div>
+
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:16px;">
+            <h3 style="margin:0 0 18px; font-size:15px; font-weight:700; color:#1E2A3A;">Opciones</h3>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Fecha de expiración</label>
+                    <input type="date" name="fecha_expiracion"
+                           value="{{ comunicado.fecha_expiracion|date:'Y-m-d'|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                    <small style="color:#a0aec0; font-size:12px;">Dejar vacío para no expirar</small>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:24px; margin-bottom:16px; flex-wrap:wrap;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                    <input type="checkbox" name="fijado" value="1"
+                           {% if comunicado.fijado %}checked{% endif %}
+                           style="width:16px; height:16px;">
+                    📌 Fijar al inicio
+                </label>
+                {% if editando %}
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                    <input type="checkbox" name="activo" value="1"
+                           {% if comunicado.activo %}checked{% endif %}
+                           style="width:16px; height:16px;">
+                    Activo
+                </label>
+                {% endif %}
+            </div>
+
+            <!-- Destinatarios -->
+            <div>
+                <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:10px;">Destinatarios</label>
+                <div style="display:flex; gap:20px; margin-bottom:12px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                        <input type="radio" name="dirigido_a_todas" value="1" id="todas"
+                               {% if not comunicado or comunicado.dirigido_a_todas %}checked{% endif %}
+                               onchange="document.getElementById('selector-unidades').style.display='none'">
+                        Todas las unidades
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                        <input type="radio" name="dirigido_a_todas" value="0" id="especificas"
+                               {% if comunicado and not comunicado.dirigido_a_todas %}checked{% endif %}
+                               onchange="document.getElementById('selector-unidades').style.display='block'">
+                        Unidades específicas
+                    </label>
+                </div>
+                <div id="selector-unidades" style="{% if not comunicado or comunicado.dirigido_a_todas %}display:none{% endif %}; max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                    {% for u in unidades %}
+                    <label style="display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; font-size:13px; color:#4A5568;">
+                        <input type="checkbox" name="unidades_especificas" value="{{ u.pk }}"
+                               {% if u.pk in unidades_asignadas %}checked{% endif %}
+                               style="width:14px; height:14px;">
+                        {{ u.nombre }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:12px; justify-content:flex-end;">
+            <a href="{% url 'admin_lista_comunicados' %}" style="padding:10px 20px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:14px; font-weight:600;">Cancelar</a>
+            <button type="submit" style="background:#303845; color:#fff; padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                {% if editando %}Guardar cambios{% else %}Publicar comunicado{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

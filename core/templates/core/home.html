@@ -1,0 +1,759 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Inicio — Sistema Integrado de Gestión Municipal{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --primary:  #303845;
+    --primary2: #4A5568;
+    --dark:     #1E2A3A;
+    --accent:   #5a7fa8;
+    --accent2:  #7ba7d4;
+    --light:    #f8f9fa;
+    --cream:    #f0f4f8;
+    --white:    #ffffff;
+    --gray:     #6b7280;
+    --border:   #e2e8f0;
+  }
+
+  body { background: var(--light); }
+  .navbar { display: none !important; }
+  .container { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .footer { display: none !important; }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+
+  /* ─── NAVBAR ─────────────────────────────── */
+  .h-nav {
+    position: fixed; top:0; left:0; right:0; z-index:200;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 5%;
+    height: 68px;
+    background: rgba(48,56,69,0.97);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    transition: all .3s ease;
+  }
+
+  .h-nav-logo {
+    display: flex; align-items: center; gap: 12px;
+    text-decoration: none;
+  }
+
+  .h-nav-logo img {
+    height: 38px; width: auto; object-fit: contain;
+  }
+
+  .h-nav-divider {
+    width: 1px; height: 28px;
+    background: rgba(255,255,255,0.2);
+  }
+
+  .h-nav-sigma {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px; font-weight: 700;
+    color: white; letter-spacing: 3px;
+  }
+
+  .h-nav-sigma span {
+    display: block;
+    font-size: 9px; font-weight: 400;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+  }
+
+  .h-nav-links {
+    display: flex; align-items: center; gap: 4px;
+    list-style: none;
+  }
+
+  .h-nav-links a {
+    text-decoration: none;
+    color: rgba(255,255,255,0.7);
+    font-size: 13px; font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 6px;
+    transition: all .2s;
+  }
+
+  .h-nav-links a:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+  }
+
+  .h-nav-links .h-nav-cta {
+    background: var(--accent);
+    color: white !important;
+    margin-left: 8px;
+  }
+
+  .h-nav-links .h-nav-cta:hover { background: var(--accent2) !important; }
+
+  /* ─── HERO ────────────────────────────────── */
+  .h-hero {
+    min-height: 100vh;
+    background: var(--primary);
+    position: relative;
+    display: flex; align-items: center;
+    overflow: hidden;
+  }
+
+  .h-hero-pattern {
+    position: absolute; inset:0; opacity:.04;
+    background-image:
+      linear-gradient(rgba(255,255,255,.8) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.8) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .h-hero-glow {
+    position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 70% 60% at 65% 50%, rgba(90,127,168,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 30% 40% at 5% 80%,  rgba(90,127,168,0.08) 0%, transparent 60%);
+  }
+
+  .h-hero-inner {
+    position: relative; z-index:2;
+    width:100%; max-width: 1200px;
+    margin: 0 auto;
+    padding: 110px 5% 80px;
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 72px;
+    align-items: center;
+  }
+
+  .h-eyebrow {
+    display: inline-flex; align-items: center; gap:8px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 22px;
+    animation: fadeUp .6s ease both;
+  }
+
+  .h-eyebrow::before {
+    content:''; width:6px; height:6px;
+    background: var(--accent2); border-radius:50%;
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  .h-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 4.5vw, 60px);
+    font-weight: 900; color: white;
+    line-height: 1.1; margin-bottom: 22px;
+    animation: fadeUp .6s .1s ease both;
+  }
+
+  .h-title em { font-style:normal; color: var(--accent2); }
+
+  .h-desc {
+    font-size: 16px; line-height: 1.75;
+    color: rgba(255,255,255,0.55);
+    max-width: 500px; margin-bottom: 36px;
+    animation: fadeUp .6s .2s ease both;
+  }
+
+  .h-actions {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    animation: fadeUp .6s .3s ease both;
+  }
+
+  .h-btn-primary {
+    display: inline-flex; align-items: center; gap:8px;
+    background: var(--primary2);
+    border: 2px solid rgba(255,255,255,0.2);
+    color: white; padding: 13px 28px;
+    border-radius: 7px; font-weight: 600; font-size: 14px;
+    text-decoration: none; transition: all .2s;
+  }
+
+  .h-btn-primary:hover {
+    background: #5a6a82;
+    border-color: rgba(255,255,255,0.35);
+    transform: translateY(-2px);
+  }
+
+  .h-btn-ghost {
+    display: inline-flex; align-items: center; gap:8px;
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7);
+    padding: 13px 28px; border-radius: 7px;
+    font-weight: 500; font-size: 14px;
+    text-decoration: none; transition: all .2s;
+  }
+
+  .h-btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .h-stats {
+    display: flex; gap: 40px;
+    margin-top: 52px; animation: fadeUp .6s .4s ease both;
+    padding-top: 40px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .h-stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px; font-weight: 700;
+    color: white; line-height:1;
+  }
+
+  .h-stat-num em { font-style:normal; color: var(--accent2); }
+
+  .h-stat-label {
+    font-size: 11px; letter-spacing:1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35); margin-top: 4px;
+  }
+
+  /* ─── LOGIN CARD ──────────────────────────── */
+  .h-login-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    padding: 38px 34px;
+    backdrop-filter: blur(16px);
+    animation: fadeLeft .7s .2s ease both;
+    position: relative; overflow: hidden;
+  }
+
+  .h-login-card::before {
+    content:'';
+    position:absolute; top:0; left:20%; right:20%; height:1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  }
+
+  .h-login-head {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 28px; padding-bottom: 22px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .h-login-head img {
+    height: 40px; width: auto;
+  }
+
+  .h-login-head h3 {
+    font-size: 16px; font-weight: 700; color: white;
+  }
+
+  .h-login-head p {
+    font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px;
+  }
+
+  .h-form-label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 7px;
+  }
+
+  .h-form-field { position: relative; margin-bottom: 16px; }
+
+  .h-form-icon {
+    position:absolute; left:12px; bottom: 11px;
+    font-size:15px; opacity:.4; line-height:1;
+    pointer-events: none;
+  }
+
+  .h-form-input {
+    width:100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 7px;
+    padding: 11px 12px 11px 38px;
+    color: white; font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none; transition: all .2s;
+  }
+
+  .h-form-input::placeholder { color: rgba(255,255,255,0.22); }
+
+  .h-form-input:focus {
+    border-color: var(--accent2);
+    background: rgba(90,127,168,0.1);
+  }
+
+  .h-form-forgot {
+    display: block; text-align: right; font-size: 12px;
+    color: var(--accent2); opacity:.8;
+    text-decoration: none; margin-bottom: 20px; transition: opacity .2s;
+  }
+  .h-form-forgot:hover { opacity:1; }
+
+  .h-btn-submit {
+    width:100%;
+    background: linear-gradient(135deg, var(--primary2), var(--accent));
+    color: white; border: none; padding: 13px;
+    border-radius: 7px; font-weight: 700; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    transition: all .2s; letter-spacing: .5px;
+  }
+
+  .h-btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(48,56,69,0.5);
+  }
+
+  .h-login-footer {
+    margin-top: 20px;
+    display: flex; align-items:center; justify-content:center; gap:6px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 7px; padding: 10px;
+    font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing:.5px;
+  }
+
+  .h-login-error {
+    background: rgba(245,54,92,0.1);
+    border: 1px solid rgba(245,54,92,0.3);
+    border-radius: 7px; padding: 10px 14px;
+    margin-bottom: 16px; font-size: 13px; color: #fca5a5;
+  }
+
+  /* ─── FEATURES ────────────────────────────── */
+  .h-features { padding: 90px 5%; background: var(--cream); }
+
+  .h-sec-head {
+    text-align:center; max-width:580px; margin: 0 auto 56px;
+  }
+
+  .h-sec-tag {
+    font-size: 11px; font-weight:600;
+    letter-spacing:2px; text-transform:uppercase;
+    color: var(--accent); margin-bottom: 10px;
+  }
+
+  .h-sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(26px, 3vw, 40px);
+    font-weight: 700; color: var(--dark);
+    line-height: 1.25; margin-bottom: 14px;
+  }
+
+  .h-sec-desc { font-size: 15px; line-height:1.7; color: var(--gray); }
+
+  .h-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 22px; max-width: 1200px; margin: 0 auto;
+  }
+
+  .h-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px 24px;
+    transition: all .3s; position: relative; overflow:hidden;
+  }
+
+  .h-card::after {
+    content:'';
+    position:absolute; bottom:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    transform: scaleX(0); transform-origin:left; transition: transform .3s;
+  }
+
+  .h-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(48,56,69,0.1); }
+  .h-card:hover::after { transform: scaleX(1); }
+
+  .h-card-icon {
+    width:48px; height:48px;
+    background: linear-gradient(135deg, rgba(48,56,69,0.08), rgba(74,85,104,0.04));
+    border-radius: 12px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; margin-bottom:18px; border: 1px solid rgba(48,56,69,0.07);
+  }
+
+  .h-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px; font-weight:700; color: var(--dark); margin-bottom: 9px;
+  }
+
+  .h-card-desc { font-size: 13px; line-height:1.7; color: var(--gray); }
+
+  /* ─── PROCESS ─────────────────────────────── */
+  .h-process { padding: 90px 5%; background: var(--primary); position:relative; overflow:hidden; }
+
+  .h-process::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(ellipse 60% 70% at 50% 110%, rgba(90,127,168,0.12), transparent);
+  }
+
+  .h-process .h-sec-title { color:white; }
+  .h-process .h-sec-tag  { color: var(--accent2); }
+  .h-process .h-sec-desc { color: rgba(255,255,255,0.45); }
+
+  .h-steps {
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap:28px; max-width:1200px; margin:0 auto; position:relative; z-index:1;
+  }
+
+  .h-step { text-align:center; padding: 28px 18px; }
+
+  .h-step-num {
+    width:58px; height:58px;
+    border: 2px solid rgba(255,255,255,0.15); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Playfair Display',serif;
+    font-size:22px; font-weight:700; color: var(--accent2);
+    margin: 0 auto 18px;
+  }
+
+  .h-step-title { font-size:16px; font-weight:700; color:white; margin-bottom:8px; }
+  .h-step-desc { font-size:13px; line-height:1.7; color:rgba(255,255,255,0.4); }
+
+  /* ─── BANNER ──────────────────────────────── */
+  .h-banner { background: var(--dark); padding: 56px 5%; border-top: 1px solid rgba(255,255,255,0.05); }
+
+  .h-banner-inner {
+    max-width:1200px; margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:32px; flex-wrap:wrap;
+  }
+
+  .h-banner h2 {
+    font-family:'Playfair Display',serif;
+    font-size: clamp(20px, 2.5vw, 32px);
+    font-weight:700; color:white; max-width:520px; line-height:1.35;
+  }
+
+  .h-banner h2 em { font-style:normal; color:var(--accent2); }
+
+  .h-btn-banner {
+    display:inline-flex; align-items:center; gap:8px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color:white; padding:13px 28px; border-radius:7px;
+    font-weight:600; font-size:14px; text-decoration:none;
+    transition:all .2s; white-space:nowrap;
+  }
+
+  .h-btn-banner:hover { background: rgba(255,255,255,0.18); transform: translateY(-2px); }
+
+  /* ─── FOOTER ──────────────────────────────── */
+  .h-footer { background: #111827; padding: 52px 5% 28px; }
+
+  .h-footer-top {
+    display:grid; grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    gap:40px; max-width:1200px; margin:0 auto 40px;
+  }
+
+  .h-footer-brand img {
+    height: 34px;
+    margin-bottom: 12px;
+  }
+
+  .h-footer-brand-name { font-size:16px; font-weight:700; color:white; letter-spacing:2px; }
+
+  .h-footer-brand-desc {
+    font-size:12px; color:rgba(255,255,255,0.3);
+    line-height:1.65; margin-top:10px; max-width:200px;
+  }
+
+  .h-footer-col-title {
+    font-size:10px; font-weight:600; letter-spacing:1.5px;
+    text-transform:uppercase; color: var(--accent2); margin-bottom:14px;
+  }
+
+  .h-footer-links { list-style:none; }
+  .h-footer-links li { margin-bottom:9px; }
+  .h-footer-links a {
+    text-decoration:none; font-size:13px; color:rgba(255,255,255,0.35); transition:color .2s;
+  }
+  .h-footer-links a:hover { color:white; }
+
+  .h-footer-bottom {
+    border-top:1px solid rgba(255,255,255,0.06);
+    max-width:1200px; margin:0 auto; padding-top:22px;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:10px;
+  }
+
+  .h-footer-copy { font-size:12px; color:rgba(255,255,255,0.22); }
+  .h-footer-copy b { color: rgba(255,255,255,0.5); font-weight:500; }
+
+  /* ─── ANIMATIONS ──────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(22px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  @keyframes fadeLeft {
+    from { opacity:0; transform:translateX(22px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+
+  /* ─── RESPONSIVE ──────────────────────────── */
+  @media (max-width: 900px) {
+    .h-hero-inner { grid-template-columns:1fr; gap:48px; padding-top:96px; }
+    .h-login-card { max-width:440px; }
+    .h-footer-top { grid-template-columns:1fr 1fr; gap:28px; }
+    .h-nav-links { display:none; }
+  }
+
+  @media (max-width:600px) {
+    .h-stats { flex-wrap:wrap; gap:20px; }
+    .h-footer-top { grid-template-columns:1fr; }
+    .h-footer-bottom { flex-direction:column; text-align:center; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- NAVBAR -->
+<nav class="h-nav" id="hNav">
+  <a href="{% url 'home' %}" class="h-nav-logo">
+    <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro"/>
+    <div class="h-nav-divider"></div>
+    <div class="h-nav-sigma">
+      SIGMA
+      <span>Sistema de Gestión Municipal</span>
+    </div>
+  </a>
+  <ul class="h-nav-links">
+    <li><a href="#features">Módulos</a></li>
+    <li><a href="#proceso">¿Cómo funciona?</a></li>
+    <li><a href="#login-card" class="h-nav-cta">Ingresar</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="h-hero" id="inicio">
+  <div class="h-hero-pattern"></div>
+  <div class="h-hero-glow"></div>
+  <div class="h-hero-inner">
+
+    <div>
+      <div class="h-eyebrow">Sistema oficial · Alcaldía de San Salvador</div>
+
+      <h1 class="h-title">
+        Gestión municipal<br/>
+        <em>transparente</em> y<br/>
+        centralizada
+      </h1>
+
+      <p class="h-desc">
+        SIGMA es la plataforma institucional que centraliza la administración
+        de entregas, unidades organizativas y documentación oficial de la
+        Alcaldía de San Salvador.
+      </p>
+
+      <div class="h-actions">
+        <a href="#login-card" class="h-btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Acceder al sistema
+        </a>
+        <a href="#features" class="h-btn-ghost">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Conocer más
+        </a>
+      </div>
+
+      <div class="h-stats">
+        <div>
+          <div class="h-stat-num">13<em>+</em></div>
+          <div class="h-stat-label">Unidades org.</div>
+        </div>
+        <div>
+          <div class="h-stat-num">100<em>%</em></div>
+          <div class="h-stat-label">Digital</div>
+        </div>
+        <div>
+          <div class="h-stat-num">24<em>/7</em></div>
+          <div class="h-stat-label">Disponible</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGIN CARD -->
+    <div class="h-login-card" id="login-card">
+      <div class="h-login-head">
+        <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="Alcaldía San Salvador"/>
+        <div>
+          <h3>Acceso institucional</h3>
+          <p>Ingresa tus credenciales</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{% url 'home' %}">
+        {% csrf_token %}
+
+        {% if error %}
+        <div class="h-login-error">Usuario o contraseña incorrectos.</div>
+        {% endif %}
+
+        <div class="h-form-field">
+          <label class="h-form-label">Usuario</label>
+          <span class="h-form-icon">👤</span>
+          <input type="text" name="username" class="h-form-input"
+                 placeholder="Nombre de usuario" required autocomplete="username"/>
+        </div>
+
+        <div class="h-form-field">
+          <label class="h-form-label">Contraseña</label>
+          <span class="h-form-icon">🔒</span>
+          <input type="password" name="password" class="h-form-input"
+                 placeholder="••••••••" required autocomplete="current-password"/>
+        </div>
+
+        <a href="#" class="h-form-forgot">¿Olvidaste tu contraseña?</a>
+
+        <button type="submit" class="h-btn-submit">Ingresar al sistema</button>
+      </form>
+
+      <div class="h-login-footer">
+        🔐 Conexión segura · Acceso exclusivo para funcionarios
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="h-features" id="features">
+  <div class="h-sec-head">
+    <div class="h-sec-tag">Módulos del sistema</div>
+    <h2 class="h-sec-title">Herramientas para la gestión municipal eficiente</h2>
+    <p class="h-sec-desc">Accede a todos los módulos diseñados para administrar la información y procesos de la alcaldía.</p>
+  </div>
+  <div class="h-grid">
+    <div class="h-card">
+      <div class="h-card-icon">📁</div>
+      <div class="h-card-title">Gestión de Entregas</div>
+      <p class="h-card-desc">Registra, supervisa y da seguimiento a todas las entregas documentales por unidad y período fiscal.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">🏢</div>
+      <div class="h-card-title">Unidades Organizativas</div>
+      <p class="h-card-desc">Administra la estructura jerárquica completa desde el concejo hasta departamentos operativos.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">📊</div>
+      <div class="h-card-title">Panel de Gráficos</div>
+      <p class="h-card-desc">Visualiza estadísticas en tiempo real sobre el estado de cumplimiento de actividades institucionales.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">🔍</div>
+      <div class="h-card-title">Visor Maestro</div>
+      <p class="h-card-desc">Consulta el historial completo de documentos y entregas con filtros avanzados por período y tipo.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">📋</div>
+      <div class="h-card-title">Bandeja de Solicitudes</div>
+      <p class="h-card-desc">Gestiona solicitudes pendientes con trazabilidad total de cada trámite institucional.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">🛡️</div>
+      <div class="h-card-title">Control de Acceso</div>
+      <p class="h-card-desc">Roles y permisos diferenciados para funcionarios, jefes de unidad y administradores.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESO -->
+<section class="h-process" id="proceso">
+  <div class="h-sec-head" style="position:relative;z-index:1;">
+    <div class="h-sec-tag">Proceso simplificado</div>
+    <h2 class="h-sec-title">¿Cómo funciona SIGMA?</h2>
+    <p class="h-sec-desc">Cuatro pasos para gestionar la información de tu unidad de manera eficiente.</p>
+  </div>
+  <div class="h-steps">
+    <div class="h-step">
+      <div class="h-step-num">01</div>
+      <div class="h-step-title">Ingresa con tu cuenta</div>
+      <p class="h-step-desc">Usa tus credenciales institucionales con el nivel de permisos asignado a tu rol.</p>
+    </div>
+    <div class="h-step">
+      <div class="h-step-num">02</div>
+      <div class="h-step-title">Gestiona tu unidad</div>
+      <p class="h-step-desc">Registra entregas, sube documentos y realiza seguimiento de actividades.</p>
+    </div>
+    <div class="h-step">
+      <div class="h-step-num">03</div>
+      <div class="h-step-title">Monitorea y reporta</div>
+      <p class="h-step-desc">Genera reportes y visualiza estadísticas de cumplimiento en tiempo real.</p>
+    </div>
+    <div class="h-step">
+      <div class="h-step-num">04</div>
+      <div class="h-step-title">Transparencia total</div>
+      <p class="h-step-desc">La ciudadanía puede consultar las entregas públicas garantizando transparencia.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BANNER: sistema interno, sin acceso público -->
+
+<!-- FOOTER -->
+<footer class="h-footer">
+  <div class="h-footer-top">
+    <div class="h-footer-brand">
+      <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro"/>
+      <div class="h-footer-brand-name">SIGMA</div>
+      <p class="h-footer-brand-desc">Sistema Integrado de Gestión Municipal de la Alcaldía de San Salvador. Plataforma oficial para la gestión transparente de documentación institucional.</p>
+    </div>
+    <div>
+      <div class="h-footer-col-title">Sistema</div>
+      <ul class="h-footer-links">
+        <li><a href="#login-card">Iniciar sesión</a></li>
+        <li><a href="#features">Módulos</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="h-footer-col-title">Institución</div>
+      <ul class="h-footer-links">
+        <li><a href="https://sansalvador.gob.sv" target="_blank">Alcaldía Municipal</a></li>
+        <li><a href="#">Marco Legal</a></li>
+        <li><a href="#">Transparencia</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="h-footer-col-title">Soporte</div>
+      <ul class="h-footer-links">
+        <li><a href="#">Mesa de ayuda</a></li>
+        <li><a href="#">Manual de usuario</a></li>
+        <li><a href="#">Reportar problema</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="h-footer-bottom">
+    <div class="h-footer-copy">© {% now "Y" %} <b>SIGMA</b> · Alcaldía de San Salvador · Todos los derechos reservados</div>
+    <div class="h-footer-copy">Plataforma de gestión <b>pública</b> municipal</div>
+  </div>
+</footer>
+
+<script>
+  const nav = document.getElementById('hNav');
+  window.addEventListener('scroll', () => {
+    nav.style.height = window.scrollY > 40 ? '56px' : '68px';
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.h-card, .h-step').forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = `opacity .5s ${i*0.07}s ease, transform .5s ${i*0.07}s ease`;
+    observer.observe(el);
+  });
+</script>
+
+{% endblock %}

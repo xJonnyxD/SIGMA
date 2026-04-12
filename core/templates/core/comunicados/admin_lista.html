@@ -1,0 +1,77 @@
+{% extends 'core/base.html' %}
+{% block title %}Gestión de Comunicados{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:22px; font-weight:700; color:#1E2A3A;">📢 Gestión de Comunicados</h1>
+        <p style="margin:4px 0 0; color:#718096; font-size:14px;">{{ comunicados.count }} comunicado(s) en total</p>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <a href="{% url 'lista_comunicados' %}" style="padding:9px 16px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:13px;">Ver como colaborador</a>
+        <a href="{% url 'crear_comunicado' %}" style="background:#303845; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">+ Nuevo comunicado</a>
+    </div>
+</div>
+
+<div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden;">
+{% if comunicados %}
+<table style="width:100%; border-collapse:collapse; font-size:14px;">
+    <thead>
+        <tr style="background:#f7f8fa; border-bottom:2px solid #e2e8f0;">
+            <th style="padding:12px 20px; text-align:left; color:#4A5568; font-weight:600;">Título</th>
+            <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:80px;">Estado</th>
+            <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:80px;">Fijado</th>
+            <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:90px;">Lecturas</th>
+            <th style="padding:12px 16px; text-align:left; color:#4A5568; font-weight:600; width:110px;">Publicado</th>
+            <th style="padding:12px 16px; text-align:right; color:#4A5568; font-weight:600; width:100px;">Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for c in comunicados %}
+    <tr style="border-bottom:1px solid #f1f5f9; {% if not c.activo %}opacity:0.5;{% endif %}">
+        <td style="padding:12px 20px;">
+            <div style="font-weight:600; color:#1E2A3A;">{{ c.titulo|truncatechars:60 }}</div>
+            <div style="font-size:12px; color:#a0aec0;">
+                {% if c.dirigido_a_todas %}Todas las unidades{% else %}Unidades específicas{% endif %}
+                {% if c.fecha_expiracion %} · Vence {{ c.fecha_expiracion|date:"d/m/Y" }}{% endif %}
+            </div>
+        </td>
+        <td style="padding:12px 16px; text-align:center;">
+            {% if c.activo and c.esta_vigente %}
+            <span style="background:#dcfce7; color:#16a34a; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Activo</span>
+            {% elif not c.activo %}
+            <span style="background:#f3f4f6; color:#6b7280; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Inactivo</span>
+            {% else %}
+            <span style="background:#fee2e2; color:#dc2626; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Expirado</span>
+            {% endif %}
+        </td>
+        <td style="padding:12px 16px; text-align:center;">{% if c.fijado %}📌{% else %}—{% endif %}</td>
+        <td style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600;">{{ c.lecturas.count }}</td>
+        <td style="padding:12px 16px; font-size:13px; color:#718096;">{{ c.fecha_creacion|date:"d/m/Y" }}</td>
+        <td style="padding:12px 16px; text-align:right;">
+            <a href="{% url 'editar_comunicado' c.pk %}" style="color:#4A5568; text-decoration:none; margin-right:10px; font-size:14px;" title="Editar">✏️</a>
+            <button onclick="confirmarEliminar({{ c.pk }}, '{{ c.titulo|escapejs }}')"
+                    style="background:none; border:none; cursor:pointer; font-size:14px; color:#dc2626; padding:0;" title="Eliminar">🗑️</button>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div style="padding:60px; text-align:center; color:#a0aec0;">
+    <div style="font-size:48px; margin-bottom:12px;">📢</div>
+    <p>No hay comunicados creados aún.</p>
+</div>
+{% endif %}
+</div>
+
+<form id="form-eliminar" method="post" action="" style="display:none;">{% csrf_token %}</form>
+<script>
+function confirmarEliminar(pk, titulo) {
+    if (confirm('¿Eliminar el comunicado "' + titulo + '"?')) {
+        document.getElementById('form-eliminar').action = '/comunicados/' + pk + '/eliminar/';
+        document.getElementById('form-eliminar').submit();
+    }
+}
+</script>
+{% endblock %}

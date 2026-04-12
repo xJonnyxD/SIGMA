@@ -1,0 +1,1002 @@
+{% extends 'core/base.html' %}
+{% block title %}Drive — SIGMA{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout principal ── */
+.drive-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+/* ── Sidebar ── */
+.drive-sidebar {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: sticky;
+    top: 24px;
+}
+.drive-sidebar-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.drive-sidebar-header h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+}
+.sidebar-folder-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+}
+.sidebar-folder-item a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+}
+.sidebar-folder-item a:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+.sidebar-folder-item a.active {
+    border-left-color: var(--primary);
+    background: rgba(48,56,69,0.06);
+    color: var(--primary);
+    font-weight: 600;
+}
+.sidebar-folder-item .folder-count {
+    margin-left: auto;
+    font-size: 11px;
+    background: var(--border);
+    color: var(--text-muted);
+    padding: 1px 7px;
+    border-radius: 20px;
+}
+.sidebar-all-item a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+}
+.sidebar-all-item a:hover,
+.sidebar-all-item a.active {
+    background: rgba(48,56,69,0.06);
+    color: var(--primary);
+    border-left-color: var(--primary);
+    font-weight: 600;
+}
+
+/* ── Área principal ── */
+.drive-main {}
+
+/* ── Toolbar ── */
+.drive-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.drive-search {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0 14px;
+    gap: 8px;
+    transition: border-color 0.2s;
+}
+.drive-search:focus-within {
+    border-color: var(--primary);
+}
+.drive-search input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--text-primary);
+    outline: none;
+}
+.drive-search input::placeholder { color: var(--text-muted); }
+.drive-search span { color: var(--text-muted); font-size: 16px; }
+.toolbar-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ── Stats strip ── */
+.drive-stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.drive-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+.drive-stat-num {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+}
+.drive-stat-label { color: var(--text-muted); line-height: 1.2; }
+
+/* ── Título de sección ── */
+.drive-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.drive-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+/* ── Grid de documentos ── */
+.docs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+/* ── Tarjeta de documento ── */
+.doc-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.doc-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    border-color: var(--primary-light, #8fa0b5);
+}
+.doc-card-preview {
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 44px;
+    background: linear-gradient(135deg, #f0f4f8 0%, #e8edf2 100%);
+    flex-shrink: 0;
+    position: relative;
+}
+.doc-card-preview .version-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+}
+.doc-card-preview .public-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #10b981;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+}
+.doc-card-body {
+    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.doc-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.doc-card-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+}
+.doc-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+.doc-tag {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 20px;
+    background: rgba(48,56,69,0.08);
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+.doc-card-footer {
+    border-top: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    background: var(--bg-hover);
+}
+.doc-action-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.doc-action-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+/* ── Estado vacío ── */
+.drive-empty {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--text-muted);
+}
+.drive-empty-icon { font-size: 56px; margin-bottom: 16px; line-height: 1; }
+.drive-empty h3 { font-size: 18px; color: var(--text-secondary); margin: 0 0 8px; }
+.drive-empty p { font-size: 14px; max-width: 360px; margin: 0 auto; }
+
+/* ── Modal Carpeta ── */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 9000;
+    align-items: center;
+    justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    animation: modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn {
+    from { transform: scale(0.88) translateY(20px); opacity: 0; }
+    to   { transform: scale(1)    translateY(0);    opacity: 1; }
+}
+.modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0 0 20px;
+}
+.modal-form-group { margin-bottom: 16px; }
+.modal-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+.modal-input {
+    width: 100%;
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--bg-input, #fff);
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+.modal-input:focus { outline: none; border-color: var(--primary); }
+.icon-picker {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.icon-btn {
+    font-size: 22px;
+    padding: 6px 8px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1;
+}
+.icon-btn.selected, .icon-btn:hover {
+    border-color: var(--primary);
+    background: rgba(48,56,69,0.06);
+}
+.color-picker {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+}
+.color-swatch:hover, .color-swatch.selected { border-color: #1a1a1a; transform: scale(1.2); }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+/* ── Dropdown "Crear documento" ── */
+.create-dropdown {
+    position: relative;
+    display: inline-block;
+}
+.create-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.12);
+    min-width: 220px;
+    z-index: 2000;
+    padding: 6px 0;
+    animation: modalIn 0.18s ease;
+}
+.create-dropdown.open .create-dropdown-menu { display: block; }
+.create-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: background 0.12s;
+    cursor: pointer;
+    border: none;
+    background: none;
+    width: 100%;
+}
+.create-dropdown-item:hover {
+    background: var(--bg-hover);
+    color: var(--primary);
+}
+.create-dropdown-item .item-icon { font-size: 20px; flex-shrink: 0; }
+.create-dropdown-item .item-label { font-weight: 500; }
+
+/* ── Drag & Drop ── */
+.doc-card[draggable="true"] { cursor: grab; }
+.doc-card[draggable="true"]:active { cursor: grabbing; }
+.doc-card.dragging {
+    opacity: 0.4;
+    transform: scale(0.96);
+    box-shadow: none;
+}
+.sidebar-folder-item a.drag-over,
+.sidebar-all-item a.drag-over {
+    background: rgba(59,130,246,0.12);
+    border-left-color: #3b82f6;
+    color: #3b82f6;
+    font-weight: 700;
+}
+
+/* ── Drop upload overlay ── */
+.drop-upload-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(48,56,69,0.65);
+    z-index: 8000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+}
+.drop-upload-overlay.visible { display: flex; }
+.drop-upload-box {
+    background: #fff;
+    border: 3px dashed var(--primary);
+    border-radius: 24px;
+    padding: 60px 80px;
+    text-align: center;
+    pointer-events: none;
+}
+.drop-upload-box .drop-icon { font-size: 64px; margin-bottom: 16px; }
+.drop-upload-box h2 { font-size: 22px; font-weight: 700; color: var(--primary); margin: 0 0 8px; }
+.drop-upload-box p { font-size: 14px; color: var(--text-muted); margin: 0; }
+
+/* ── Toast notification ── */
+.drive-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: var(--radius-lg);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.3s;
+    pointer-events: none;
+}
+.drive-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .drive-layout { grid-template-columns: 1fr; }
+    .drive-sidebar { position: static; }
+    .docs-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .drop-upload-box { padding: 40px 32px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:24px; font-weight:800; color:var(--primary);">📂 Drive</h1>
+        <p style="margin:4px 0 0; font-size:14px; color:var(--text-muted);">Documentos compartidos con control de versiones</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <a href="{% url 'subir_documento' %}" class="btn btn-primary">➕ Subir documento</a>
+        <div class="create-dropdown" id="createDropdown">
+            <button type="button" class="btn btn-primary" onclick="toggleCreateDropdown()" style="background:#6366f1; border-color:#4f46e5;">
+                📝 Crear documento ▾
+            </button>
+            <div class="create-dropdown-menu">
+                <a class="create-dropdown-item" href="{% url 'crear_documento_vacio' %}?tipo=docx{% if carpeta_activa %}&carpeta={{ carpeta_activa.pk }}{% endif %}">
+                    <span class="item-icon">📘</span>
+                    <span class="item-label">Documento Word</span>
+                </a>
+                <a class="create-dropdown-item" href="{% url 'crear_documento_vacio' %}?tipo=xlsx{% if carpeta_activa %}&carpeta={{ carpeta_activa.pk }}{% endif %}">
+                    <span class="item-icon">📗</span>
+                    <span class="item-label">Hoja de cálculo</span>
+                </a>
+                <a class="create-dropdown-item" href="{% url 'crear_documento_vacio' %}?tipo=pptx{% if carpeta_activa %}&carpeta={{ carpeta_activa.pk }}{% endif %}">
+                    <span class="item-icon">📙</span>
+                    <span class="item-label">Presentación</span>
+                </a>
+                <a class="create-dropdown-item" href="{% url 'crear_documento_vacio' %}?tipo=txt{% if carpeta_activa %}&carpeta={{ carpeta_activa.pk }}{% endif %}">
+                    <span class="item-icon">📝</span>
+                    <span class="item-label">Documento de texto</span>
+                </a>
+                <a class="create-dropdown-item" href="{% url 'crear_documento_vacio' %}?tipo=md{% if carpeta_activa %}&carpeta={{ carpeta_activa.pk }}{% endif %}">
+                    <span class="item-icon">🗒️</span>
+                    <span class="item-label">Nota (Markdown)</span>
+                </a>
+            </div>
+        </div>
+        {% if es_admin %}
+        <button onclick="abrirModalCarpeta()" class="btn btn-secondary">📁 Nueva carpeta</button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="drive-layout">
+
+    <!-- ── Sidebar de carpetas ── -->
+    <aside class="drive-sidebar">
+        <div class="drive-sidebar-header">
+            <h3>Carpetas</h3>
+        </div>
+        <ul class="sidebar-folder-list">
+            <li class="sidebar-all-item" data-carpeta-id="root">
+                <a href="{% url 'drive_home' %}" class="{% if not carpeta_activa and not q %}active{% endif %}">
+                    <span>🗂️</span>
+                    <span>Todos</span>
+                    <span class="folder-count">{{ total_docs }}</span>
+                </a>
+            </li>
+            {% for c in carpetas %}
+            <li class="sidebar-folder-item" data-carpeta-id="{{ c.pk }}">
+                <a href="{% url 'drive_home' %}?carpeta={{ c.pk }}"
+                   class="{% if carpeta_activa.pk == c.pk %}active{% endif %}"
+                   style="--folder-color:{{ c.color }};">
+                    <span>{{ c.icono }}</span>
+                    <span>{{ c.nombre }}</span>
+                    <span class="folder-count">{{ c.total_documentos }}</span>
+                </a>
+            </li>
+            {% empty %}
+            <li style="padding:16px 20px; font-size:13px; color:var(--text-muted); text-align:center;">
+                Sin carpetas aún
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% if es_admin and carpeta_activa %}
+        <div style="padding:12px 16px; border-top:1px solid var(--border);">
+            <form method="post" action="{% url 'eliminar_carpeta' carpeta_activa.pk %}"
+                  onsubmit="return confirm('¿Eliminar carpeta «{{ carpeta_activa.nombre }}»? Los documentos pasarán a la raíz.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger" style="width:100%; font-size:12px;">
+                    🗑️ Eliminar carpeta
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+
+    <!-- ── Área principal ── -->
+    <main class="drive-main">
+
+        <!-- Toolbar de búsqueda -->
+        <form class="drive-toolbar" method="get" action="{% url 'drive_home' %}">
+            {% if carpeta_activa %}
+            <input type="hidden" name="carpeta" value="{{ carpeta_activa.pk }}">
+            {% endif %}
+            <div class="drive-search">
+                <span>🔍</span>
+                <input type="text" name="q" value="{{ q }}" placeholder="Buscar por título, descripción o etiqueta…" autocomplete="off">
+            </div>
+            <div class="toolbar-actions">
+                <button type="submit" class="btn btn-primary" style="padding:9px 18px;">Buscar</button>
+                {% if q %}
+                <a href="{% url 'drive_home' %}{% if carpeta_activa %}?carpeta={{ carpeta_activa.pk }}{% endif %}" class="btn btn-secondary" style="padding:9px 14px;">✕ Limpiar</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- Stats -->
+        <div class="drive-stats">
+            <div class="drive-stat">
+                <div>
+                    <div class="drive-stat-num">{{ total_docs }}</div>
+                    <div class="drive-stat-label">Documentos<br>{% if carpeta_activa %}en {{ carpeta_activa.nombre }}{% elif q %}encontrados{% else %}en total{% endif %}</div>
+                </div>
+            </div>
+            {% if carpeta_activa %}
+            <div class="drive-stat">
+                <div>
+                    <div class="drive-stat-num">{{ carpeta_activa.icono }}</div>
+                    <div class="drive-stat-label">{{ carpeta_activa.nombre }}</div>
+                </div>
+            </div>
+            {% endif %}
+            {% if q %}
+            <div class="drive-stat">
+                <div style="font-size:13px; color:var(--text-muted);">
+                    Resultados para <strong style="color:var(--primary);">«{{ q }}»</strong>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Encabezado de sección -->
+        <p class="drive-section-title">
+            {% if carpeta_activa %}{{ carpeta_activa.icono }} {{ carpeta_activa.nombre }}
+            {% elif q %}Resultados de búsqueda
+            {% else %}Todos los documentos{% endif %}
+        </p>
+
+        <!-- Grid de documentos -->
+        {% if documentos %}
+        <div class="docs-grid">
+            {% for doc in page.object_list %}
+            {% with v=doc.version_actual %}
+            <div class="doc-card" draggable="true" data-doc-id="{{ doc.pk }}">
+                <div class="doc-card-preview">
+                    {% if v %}
+                        {% if v.es_imagen %}
+                        {# Miniatura real para imágenes #}
+                        <img src="{% url 'servir_version_inline' pk=v.pk %}"
+                             alt="{{ doc.titulo }}"
+                             style="width:100%;height:100%;object-fit:cover;display:block;"
+                             loading="lazy"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <span title="{{ v.tipo_mime }}" style="display:none;">{{ v.icono_tipo }}</span>
+                        {% elif v.es_pdf %}
+                        {# PDF: icono con color rojo ── #}
+                        <span style="font-size:44px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.15));">📕</span>
+                        {% elif v.es_office %}
+                        {# Office: icono de color ── #}
+                        <span style="font-size:44px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.15));">{{ v.icono_tipo }}</span>
+                        {% elif v.es_video %}
+                        {# Video: icono con overlay ── #}
+                        <div style="position:relative; font-size:44px;">🎬</div>
+                        {% else %}
+                        <span title="{{ v.tipo_mime }}">{{ v.icono_tipo }}</span>
+                        {% endif %}
+                        <span class="version-badge">v{{ doc.total_versiones }}</span>
+                    {% else %}
+                    <span>📄</span>
+                    {% endif %}
+                    {% if doc.es_publico %}
+                    <span class="public-badge">Público</span>
+                    {% endif %}
+                </div>
+                <div class="doc-card-body">
+                    <div class="doc-card-title">{{ doc.titulo }}</div>
+                    {% if doc.descripcion %}
+                    <div style="font-size:12px; color:var(--text-muted); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+                        {{ doc.descripcion }}
+                    </div>
+                    {% endif %}
+                    {% with etiquetas=doc.get_etiquetas_lista %}
+                    {% if etiquetas %}
+                    <div class="doc-card-tags">
+                        {% for tag in etiquetas|slice:":3" %}
+                        <span class="doc-tag">{{ tag }}</span>
+                        {% endfor %}
+                        {% if etiquetas|length > 3 %}<span class="doc-tag">+{{ etiquetas|length|add:"-3" }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                    <div class="doc-card-meta">
+                        {% if v %}<span>📄 {{ v.tamaño_legible }}</span>{% endif %}
+                        <span>🕐 {{ doc.fecha_creacion|date:"d/m/Y" }}</span>
+                        {% if doc.carpeta %}<span>📁 {{ doc.carpeta.nombre }}</span>{% endif %}
+                        <span>👤 {{ doc.creado_por.get_full_name|default:doc.creado_por.username }}</span>
+                    </div>
+                </div>
+                <div class="doc-card-footer">
+                    {% if v %}
+                    <a href="{% url 'visor_documento' pk=doc.pk %}" class="doc-action-btn"
+                       style="background:#6366f1;color:#fff;border-color:#4f46e5;"
+                       title="Ver en línea">🖥️</a>
+                    {% endif %}
+                    <a href="{% url 'drive_documento' pk=doc.pk %}" class="doc-action-btn" title="Detalle y versiones">📋</a>
+                    {% if v %}
+                    <a href="{% url 'descargar_documento' pk=doc.pk %}" class="doc-action-btn" title="Descargar">⬇️</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="drive-empty">
+            <div class="drive-empty-icon">{% if q %}🔍{% else %}📂{% endif %}</div>
+            {% if q %}
+            <h3>Sin resultados para «{{ q }}»</h3>
+            <p>Intenta con otro término o <a href="{% url 'drive_home' %}">ver todos los documentos</a>.</p>
+            {% else %}
+            <h3>No hay documentos aquí</h3>
+            <p>Sube el primer documento para comenzar.</p>
+            <a href="{% url 'subir_documento' %}" class="btn btn-primary" style="margin-top:16px; display:inline-flex;">➕ Subir documento</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% include 'core/_paginacion.html' with page=page querystring=querystring %}
+
+    </main>
+</div>
+
+<!-- ── Overlay: Subida por drag & drop ── -->
+<div class="drop-upload-overlay" id="dropUploadOverlay">
+    <div class="drop-upload-box">
+        <div class="drop-icon">📥</div>
+        <h2>Suelta los archivos aquí</h2>
+        <p>Se subirán automáticamente{% if carpeta_activa %} a <strong>{{ carpeta_activa.nombre }}</strong>{% endif %}</p>
+    </div>
+</div>
+
+<!-- ── Toast de notificaciones ── -->
+<div class="drive-toast" id="driveToast"></div>
+
+<!-- ── Modal: Nueva Carpeta ── -->
+{% if es_admin %}
+<div class="modal-overlay" id="modalCarpeta">
+    <div class="modal-box">
+        <h2 class="modal-title">📁 Nueva carpeta</h2>
+        <form method="post" action="{% url 'crear_carpeta' %}">
+            {% csrf_token %}
+            <div class="modal-form-group">
+                <label class="modal-label">Nombre *</label>
+                <input type="text" name="nombre" class="modal-input" required placeholder="Ej: Recursos Humanos" maxlength="200" autofocus>
+            </div>
+            <div class="modal-form-group">
+                <label class="modal-label">Descripción</label>
+                <input type="text" name="descripcion" class="modal-input" placeholder="Descripción opcional" maxlength="500">
+            </div>
+            <div class="modal-form-group">
+                <label class="modal-label">Ícono</label>
+                <div class="icon-picker" id="iconPicker">
+                    {% for icono in "📁📂📋📄📊📈📝🗂️🏛️📜🔒🌐" %}
+                    <button type="button" class="icon-btn {% if forloop.first %}selected{% endif %}"
+                            onclick="selectIcon(this, '{{ icono }}')">{{ icono }}</button>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="icono" id="iconoHidden" value="📁">
+            </div>
+            <div class="modal-form-group">
+                <label class="modal-label">Color</label>
+                <div class="color-picker">
+                    {% with colors="#3b82f6 #10b981 #f59e0b #ef4444 #8b5cf6 #06b6d4 #f97316 #ec4899 #6b7280 #1E2A3A" %}
+                    {% for color in colors.split %}
+                    <div class="color-swatch {% if forloop.first %}selected{% endif %}"
+                         style="background:{{ color }};"
+                         onclick="selectColor(this, '{{ color }}')"
+                         title="{{ color }}"></div>
+                    {% endfor %}
+                    {% endwith %}
+                </div>
+                <input type="hidden" name="color" id="colorHidden" value="#3b82f6">
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="cerrarModalCarpeta()" class="btn btn-secondary">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Crear carpeta</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+const CARPETA_ACTIVA = '{{ carpeta_activa.pk|default:"" }}';
+
+// ── Toast ──
+function showToast(msg, duration) {
+    duration = duration || 2500;
+    const t = document.getElementById('driveToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ── Modal carpeta ──
+function abrirModalCarpeta() {
+    document.getElementById('modalCarpeta').classList.add('open');
+}
+function cerrarModalCarpeta() {
+    document.getElementById('modalCarpeta').classList.remove('open');
+}
+document.getElementById('modalCarpeta')?.addEventListener('click', function(e) {
+    if (e.target === this) cerrarModalCarpeta();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        cerrarModalCarpeta();
+        closeCreateDropdown();
+    }
+});
+
+// ── Icon picker ──
+function selectIcon(btn, icon) {
+    document.querySelectorAll('#iconPicker .icon-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('iconoHidden').value = icon;
+}
+
+// ── Color picker ──
+function selectColor(swatch, color) {
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    swatch.classList.add('selected');
+    document.getElementById('colorHidden').value = color;
+}
+
+// ── Dropdown "Crear documento" ──
+function toggleCreateDropdown() {
+    document.getElementById('createDropdown').classList.toggle('open');
+}
+function closeCreateDropdown() {
+    document.getElementById('createDropdown').classList.remove('open');
+}
+document.addEventListener('click', function(e) {
+    const dd = document.getElementById('createDropdown');
+    if (dd && !dd.contains(e.target)) closeCreateDropdown();
+});
+
+// ══════════════════════════════════════════════════════════════
+// Drag & Drop — Mover documentos entre carpetas
+// ══════════════════════════════════════════════════════════════
+
+document.querySelectorAll('.doc-card[draggable="true"]').forEach(function(card) {
+    card.addEventListener('dragstart', function(e) {
+        e.dataTransfer.setData('text/plain', card.dataset.docId);
+        e.dataTransfer.effectAllowed = 'move';
+        card.classList.add('dragging');
+    });
+    card.addEventListener('dragend', function() {
+        card.classList.remove('dragging');
+        // Quitar highlights de carpetas
+        document.querySelectorAll('.drag-over').forEach(function(el) {
+            el.classList.remove('drag-over');
+        });
+    });
+});
+
+// Drop targets: carpetas en sidebar
+document.querySelectorAll('[data-carpeta-id]').forEach(function(li) {
+    var link = li.querySelector('a');
+    if (!link) return;
+
+    link.addEventListener('dragover', function(e) {
+        // Solo aceptar si es un doc-card drag (no archivos externos)
+        if (e.dataTransfer.types.includes('text/plain') && !e.dataTransfer.types.includes('Files')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            link.classList.add('drag-over');
+        }
+    });
+    link.addEventListener('dragleave', function() {
+        link.classList.remove('drag-over');
+    });
+    link.addEventListener('drop', function(e) {
+        e.preventDefault();
+        link.classList.remove('drag-over');
+        var docId = e.dataTransfer.getData('text/plain');
+        if (!docId) return;
+        var carpetaId = li.dataset.carpetaId;
+        moverDocumento(docId, carpetaId === 'root' ? null : carpetaId);
+    });
+});
+
+function moverDocumento(docId, carpetaId) {
+    fetch('/drive/documento/' + docId + '/mover/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': CSRF
+        },
+        body: JSON.stringify({carpeta_id: carpetaId ? parseInt(carpetaId) : null})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast('Movido a ' + data.destino);
+            // Ocultar la tarjeta arrastrada y refrescar
+            var card = document.querySelector('.doc-card[data-doc-id="' + docId + '"]');
+            if (card) {
+                card.style.transition = 'opacity 0.3s, transform 0.3s';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.85)';
+                setTimeout(function() { card.remove(); }, 350);
+            }
+            // Refrescar contadores
+            setTimeout(function() { location.reload(); }, 1200);
+        } else {
+            showToast(data.error || 'Error al mover');
+        }
+    })
+    .catch(function() { showToast('Error de red al mover'); });
+}
+
+// ══════════════════════════════════════════════════════════════
+// Drag & Drop — Subir archivos desde escritorio
+// ══════════════════════════════════════════════════════════════
+
+var dropOverlay = document.getElementById('dropUploadOverlay');
+var dragCounter = 0;
+
+document.addEventListener('dragenter', function(e) {
+    // Solo mostrar overlay si es un archivo externo
+    if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.add('visible');
+    }
+});
+document.addEventListener('dragleave', function(e) {
+    dragCounter--;
+    if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.remove('visible');
+    }
+});
+document.addEventListener('dragover', function(e) {
+    if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+    }
+});
+document.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dragCounter = 0;
+    dropOverlay.classList.remove('visible');
+
+    var files = e.dataTransfer.files;
+    if (!files || files.length === 0) return;
+
+    subirArchivos(files);
+});
+
+function subirArchivos(files) {
+    var formData = new FormData();
+    for (var i = 0; i < files.length; i++) {
+        formData.append('archivos', files[i]);
+    }
+    if (CARPETA_ACTIVA) {
+        formData.append('carpeta', CARPETA_ACTIVA);
+    }
+
+    showToast('Subiendo ' + files.length + ' archivo(s)…', 8000);
+
+    fetch('{% url "subida_rapida" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': CSRF},
+        body: formData
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.ok) {
+            showToast(data.creados.length + ' archivo(s) subido(s)');
+            setTimeout(function() { location.reload(); }, 1000);
+        } else {
+            showToast(data.error || 'Error al subir');
+        }
+    })
+    .catch(function() { showToast('Error de red al subir archivos'); });
+}
+</script>
+{% endblock %}

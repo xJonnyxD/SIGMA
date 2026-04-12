@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recordatorio de Evento — SIGMA</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f6f9;font-family:'Segoe UI',Arial,sans-serif;">
+
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:32px 16px;">
+<tr><td align="center">
+
+  <!-- Contenedor principal -->
+  <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+
+    <!-- Header -->
+    <tr>
+      <td style="background:linear-gradient(135deg,#303845 0%,#1E2A3A 100%);padding:28px 36px;text-align:center;">
+        <p style="margin:0 0 4px;color:rgba(255,255,255,0.7);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;">Alcaldía Municipal de San Salvador Centro</p>
+        <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;letter-spacing:-0.5px;">SIGMA</h1>
+        <p style="margin:4px 0 0;color:rgba(255,255,255,0.6);font-size:13px;">Sistema Integrado de Gestión Municipal</p>
+      </td>
+    </tr>
+
+    <!-- Franja de color según tipo -->
+    <tr>
+      <td style="background:{{ evento.color }};padding:4px 0;"></td>
+    </tr>
+
+    <!-- Cuerpo -->
+    <tr>
+      <td style="padding:36px;">
+
+        <!-- Saludo -->
+        <p style="margin:0 0 24px;font-size:15px;color:#4A5568;line-height:1.6;">
+          Hola, <strong style="color:#1E2A3A;">{{ evento.creado_por.get_full_name|default:evento.creado_por.username }}</strong>,
+        </p>
+
+        <!-- Alerta de recordatorio -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:{{ evento.color }}12;border-left:4px solid {{ evento.color }};border-radius:0 8px 8px 0;margin-bottom:28px;">
+          <tr>
+            <td style="padding:16px 20px;">
+              <p style="margin:0 0 6px;font-size:13px;color:#718096;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Recordatorio de evento</p>
+              <p style="margin:0;font-size:20px;font-weight:700;color:#1E2A3A;line-height:1.3;">{{ evento.titulo }}</p>
+              {% if dias_restantes == 0 %}
+              <p style="margin:8px 0 0;font-size:14px;color:#c53030;font-weight:700;">⚡ ¡Hoy es el día!</p>
+              {% elif dias_restantes == 1 %}
+              <p style="margin:8px 0 0;font-size:14px;color:#c05621;font-weight:700;">⏰ Mañana</p>
+              {% else %}
+              <p style="margin:8px 0 0;font-size:14px;color:#718096;">En <strong>{{ dias_restantes }} días</strong></p>
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+
+        <!-- Detalles del evento -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:28px;">
+          <tr style="background:#f8f9fb;">
+            <td colspan="2" style="padding:12px 16px;border-bottom:1px solid #e2e8f0;">
+              <p style="margin:0;font-size:12px;font-weight:700;color:#718096;text-transform:uppercase;letter-spacing:0.8px;">Detalles del evento</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;width:40%;color:#718096;font-size:13px;">📅 Fecha</td>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;color:#1E2A3A;font-size:13px;font-weight:600;">{{ evento.fecha_inicio|date:"l, d \d\e F \d\e Y" }}</td>
+          </tr>
+          {% if evento.hora_inicio %}
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;color:#718096;font-size:13px;">🕐 Hora</td>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;color:#1E2A3A;font-size:13px;font-weight:600;">{{ evento.hora_inicio|time:"H:i" }}{% if evento.hora_fin %} – {{ evento.hora_fin|time:"H:i" }}{% endif %}</td>
+          </tr>
+          {% endif %}
+          {% if evento.lugar %}
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;color:#718096;font-size:13px;">📍 Lugar</td>
+            <td style="padding:12px 16px;border-bottom:1px solid #f0f2f5;color:#1E2A3A;font-size:13px;">{{ evento.lugar }}</td>
+          </tr>
+          {% endif %}
+          {% if evento.descripcion %}
+          <tr>
+            <td style="padding:12px 16px;color:#718096;font-size:13px;vertical-align:top;">📝 Descripción</td>
+            <td style="padding:12px 16px;color:#4A5568;font-size:13px;line-height:1.6;">{{ evento.descripcion }}</td>
+          </tr>
+          {% endif %}
+        </table>
+
+        {% if evento.notas %}
+        <!-- Notas -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:28px;">
+          <tr>
+            <td style="padding:14px 18px;">
+              <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.8px;">📌 Notas</p>
+              <p style="margin:0;font-size:13px;color:#78350f;line-height:1.6;">{{ evento.notas }}</p>
+            </td>
+          </tr>
+        </table>
+        {% endif %}
+
+        <p style="margin:0;font-size:14px;color:#718096;line-height:1.7;">
+          Este recordatorio fue configurado <strong>{{ evento.recordatorio_dias }} día(s) antes</strong> del evento.<br>
+          Puedes gestionar tus notificaciones en tu perfil de SIGMA.
+        </p>
+
+      </td>
+    </tr>
+
+    <!-- Footer -->
+    <tr>
+      <td style="background:#f8f9fb;border-top:1px solid #e2e8f0;padding:20px 36px;text-align:center;">
+        <p style="margin:0 0 6px;font-size:12px;color:#a0aec0;">
+          SIGMA — Sistema Integrado de Gestión Municipal<br>
+          Alcaldía Municipal de San Salvador Centro
+        </p>
+        <p style="margin:0;font-size:11px;color:#cbd5e0;">
+          Este es un mensaje automático, por favor no responder.
+        </p>
+      </td>
+    </tr>
+
+  </table>
+
+</td></tr>
+</table>
+</body>
+</html>

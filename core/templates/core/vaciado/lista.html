@@ -1,0 +1,106 @@
+{% extends 'core/base.html' %}
+{% block title %}Vaciado de Información{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Vaciado de Información</h1>
+        <p class="subtitle">Formularios internos de recolección de datos — solo encargados</p>
+    </div>
+    <a href="{% url 'crear_vaciado' %}" class="btn btn-primary">+ Nuevo vaciado</a>
+</div>
+
+<!-- Filtros -->
+<div class="filter-bar">
+    <a href="?estado=todos" class="filter-btn {% if estado_filtro == 'todos' %}active{% endif %}">Todos ({{ total }})</a>
+    <a href="?estado=activos" class="filter-btn {% if estado_filtro == 'activos' %}active{% endif %}">Activos</a>
+    <a href="?estado=inactivos" class="filter-btn {% if estado_filtro == 'inactivos' %}active{% endif %}">Inactivos</a>
+</div>
+
+{% if page.object_list %}
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Creado por</th>
+                <th>Fecha límite</th>
+                <th>Progreso</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for plantilla in page.object_list %}
+            {% with prog=plantilla.get_progreso %}
+            <tr>
+                <td>
+                    <a href="{% url 'detalle_vaciado' plantilla.pk %}" class="link-primary">
+                        {{ plantilla.titulo }}
+                    </a>
+                    {% if plantilla.descripcion %}
+                    <small class="text-muted d-block">{{ plantilla.descripcion|truncatechars:60 }}</small>
+                    {% endif %}
+                </td>
+                <td>{{ plantilla.creado_por.get_full_name|default:plantilla.creado_por.username }}</td>
+                <td>
+                    {% if plantilla.fecha_limite %}
+                        {% if plantilla.esta_vencida %}
+                            <span class="badge badge-danger">{{ plantilla.fecha_limite|date:"d/m/Y" }} — Vencido</span>
+                        {% else %}
+                            {{ plantilla.fecha_limite|date:"d/m/Y" }}
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">Sin límite</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="progress-bar-wrap" title="{{ prog.enviadas }}/{{ prog.total }} enviados">
+                        <div class="progress-bar-fill" style="width: {{ prog.porcentaje }}%"></div>
+                    </div>
+                    <small>{{ prog.enviadas }}/{{ prog.total }} ({{ prog.porcentaje }}%)</small>
+                </td>
+                <td>
+                    {% if plantilla.activo %}
+                        <span class="badge badge-success">Activo</span>
+                    {% else %}
+                        <span class="badge badge-secondary">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    <a href="{% url 'detalle_vaciado' plantilla.pk %}" class="btn-action" title="Ver detalle">👁️</a>
+                    <a href="{% url 'editar_vaciado' plantilla.pk %}" class="btn-action" title="Editar">✏️</a>
+                    <form method="post" action="{% url 'toggle_vaciado' plantilla.pk %}" style="display:inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-action" title="{% if plantilla.activo %}Desactivar{% else %}Activar{% endif %}">
+                            {% if plantilla.activo %}🔴{% else %}🟢{% endif %}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Paginación -->
+{% if page.has_other_pages %}
+<div class="pagination">
+    {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}&estado={{ estado_filtro }}" class="page-btn">← Anterior</a>
+    {% endif %}
+    <span class="page-info">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}&estado={{ estado_filtro }}" class="page-btn">Siguiente →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+    <p>No hay vaciados creados aún.</p>
+    <a href="{% url 'crear_vaciado' %}" class="btn btn-primary">Crear el primero</a>
+</div>
+{% endif %}
+{% endblock %}

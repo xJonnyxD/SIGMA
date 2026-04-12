@@ -1,0 +1,33 @@
+# ============================================================
+# SIGMA — OnlyOffice Document Server
+# ============================================================
+# Permite ver y editar Word, Excel y PowerPoint dentro de SIGMA.
+#
+# Uso:
+#   docker compose -f docker-compose.onlyoffice.yml up -d
+#
+# Verificar:
+#   http://localhost:8080  →  página de bienvenida de OnlyOffice
+#
+# Detener:
+#   docker compose -f docker-compose.onlyoffice.yml down
+# ============================================================
+
+services:
+  onlyoffice:
+    image: onlyoffice/documentserver:latest
+    container_name: sigma_onlyoffice
+    ports:
+      - "8080:80"
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=${ONLYOFFICE_JWT_SECRET:-sigma_onlyoffice_2026}
+      - JWT_HEADER=Authorization
+    volumes:
+      - onlyoffice_data:/var/www/onlyoffice/Data
+      - onlyoffice_logs:/var/log/onlyoffice
+    restart: unless-stopped
+
+volumes:
+  onlyoffice_data:
+  onlyoffice_logs:

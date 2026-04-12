@@ -1,0 +1,86 @@
+{% extends 'core/base.html' %}
+{% block title %}Estructura Organizativa{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:22px; font-weight:700; color:#1E2A3A;">🏛️ Estructura Organizativa</h1>
+        <p style="margin:4px 0 0; color:#718096; font-size:14px;">{{ activos }} activas · {{ total }} en total</p>
+    </div>
+    <a href="{% url 'crear_unidad' %}" style="background:#303845; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-size:14px; font-weight:600;">+ Nueva unidad</a>
+</div>
+
+<!-- Árbol -->
+<div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden;">
+    {% if arbol %}
+    <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <thead>
+            <tr style="background:#f7f8fa; border-bottom:2px solid #e2e8f0;">
+                <th style="padding:12px 16px; text-align:left; color:#4A5568; font-weight:600;">Unidad</th>
+                <th style="padding:12px 16px; text-align:left; color:#4A5568; font-weight:600; width:140px;">Tipo</th>
+                <th style="padding:12px 16px; text-align:left; color:#4A5568; font-weight:600; width:110px;">Código</th>
+                <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:80px;">Estado</th>
+                <th style="padding:12px 16px; text-align:right; color:#4A5568; font-weight:600; width:120px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for entry in arbol %}
+        {% with u=entry.unidad indent=entry.indent %}
+        <tr style="border-bottom:1px solid #f1f5f9; {% if not u.activo %}opacity:0.5;{% endif %}"
+            id="row-{{ u.pk }}">
+            <td style="padding:10px 16px;">
+                <div style="display:flex; align-items:center; gap:8px; padding-left:{{ indent }}em;">
+                    {% if indent > 0 %}
+                    <span style="color:#cbd5e0; font-size:12px; margin-right:2px;">{% for i in entry.indent|make_list %}└{% endfor %}</span>
+                    {% endif %}
+                    <span style="font-weight:{% if indent == 0 %}700{% else %}500{% endif %}; color:#1E2A3A;">
+                        {{ u.nombre }}
+                    </span>
+                </div>
+            </td>
+            <td style="padding:10px 16px; color:#718096;">{{ u.get_tipo_display }}</td>
+            <td style="padding:10px 16px; color:#718096; font-family:monospace;">{{ u.codigo|default:"—" }}</td>
+            <td style="padding:10px 16px; text-align:center;">
+                {% if u.activo %}
+                <span style="background:#dcfce7; color:#16a34a; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">Activa</span>
+                {% else %}
+                <span style="background:#fee2e2; color:#dc2626; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">Inactiva</span>
+                {% endif %}
+            </td>
+            <td style="padding:10px 16px; text-align:right;">
+                <a href="{% url 'editar_unidad' u.pk %}"
+                   style="color:#4A5568; font-size:13px; text-decoration:none; margin-right:10px;"
+                   title="Editar">✏️</a>
+                <button onclick="confirmarEliminar({{ u.pk }}, '{{ u.nombre|escapejs }}')"
+                        style="background:none; border:none; cursor:pointer; font-size:13px; color:#dc2626; padding:0;"
+                        title="Eliminar">🗑️</button>
+            </td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="padding:60px; text-align:center; color:#a0aec0;">
+        <div style="font-size:48px; margin-bottom:12px;">🏛️</div>
+        <p style="font-size:16px; margin:0 0 16px;">No hay unidades cargadas aún.</p>
+        <a href="{% url 'crear_unidad' %}" style="background:#303845; color:#fff; padding:10px 20px; border-radius:8px; text-decoration:none; font-size:14px;">Crear primera unidad</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Form oculto para eliminar -->
+<form id="form-eliminar" method="post" action="" style="display:none;">
+    {% csrf_token %}
+</form>
+
+<script>
+function confirmarEliminar(pk, nombre) {
+    if (confirm('¿Eliminar la unidad "' + nombre + '"?\n\nEsta acción no se puede deshacer.')) {
+        const form = document.getElementById('form-eliminar');
+        form.action = '/estructura/' + pk + '/eliminar/';
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

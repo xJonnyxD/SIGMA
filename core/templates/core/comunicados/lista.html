@@ -1,0 +1,62 @@
+{% extends 'core/base.html' %}
+{% block title %}Comunicados{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:22px; font-weight:700; color:#1E2A3A;">📢 Comunicados</h1>
+        {% if total_no_leidos > 0 %}
+        <p style="margin:4px 0 0; color:#d97706; font-size:14px; font-weight:600;">{{ total_no_leidos }} comunicado(s) sin leer</p>
+        {% else %}
+        <p style="margin:4px 0 0; color:#718096; font-size:14px;">Todo al día</p>
+        {% endif %}
+    </div>
+    {% if request.user.is_staff or request.user.is_superuser %}
+    <a href="{% url 'admin_lista_comunicados' %}" style="background:#303845; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">⚙️ Gestionar comunicados</a>
+    {% endif %}
+</div>
+
+{% if comunicados %}
+<div style="display:flex; flex-direction:column; gap:12px;">
+{% for item in comunicados %}
+{% with c=item.comunicado leido=item.leido %}
+<a href="{% url 'detalle_comunicado' c.pk %}" style="text-decoration:none;">
+    <div style="background:#fff; border-radius:12px; border:1px solid {% if not leido %}#fbbf24{% else %}#e2e8f0{% endif %}; padding:20px; display:flex; gap:16px; align-items:flex-start; transition:box-shadow .15s; {% if not leido %}box-shadow:0 2px 8px rgba(251,191,36,0.15);{% endif %}">
+        <div style="font-size:24px; flex-shrink:0; margin-top:2px;">
+            {% if c.fijado %}📌{% else %}📢{% endif %}
+        </div>
+        <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+                <span style="font-weight:{% if not leido %}700{% else %}600{% endif %}; color:#1E2A3A; font-size:15px;">{{ c.titulo }}</span>
+                {% if not leido %}
+                <span style="background:#fef3c7; color:#d97706; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700;">NUEVO</span>
+                {% endif %}
+                {% if c.fijado %}
+                <span style="background:#ede9fe; color:#7c3aed; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">Fijado</span>
+                {% endif %}
+            </div>
+            <p style="margin:0 0 8px; color:#4A5568; font-size:13px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+                {{ c.contenido|truncatechars:160 }}
+            </p>
+            <div style="display:flex; gap:16px; font-size:12px; color:#a0aec0;">
+                <span>{{ c.creado_por.get_full_name|default:c.creado_por.username }}</span>
+                <span>{{ c.fecha_creacion|date:"d/m/Y H:i" }}</span>
+                {% if c.archivo_adjunto %}<span>📎 Adjunto</span>{% endif %}
+                {% if c.fecha_expiracion %}<span>Vence: {{ c.fecha_expiracion|date:"d/m/Y" }}</span>{% endif %}
+            </div>
+        </div>
+        {% if leido %}
+        <div style="color:#a0aec0; font-size:18px; flex-shrink:0;">✓</div>
+        {% endif %}
+    </div>
+</a>
+{% endwith %}
+{% endfor %}
+</div>
+{% else %}
+<div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:60px; text-align:center; color:#a0aec0;">
+    <div style="font-size:48px; margin-bottom:12px;">📢</div>
+    <p style="font-size:16px; margin:0;">No hay comunicados publicados.</p>
+</div>
+{% endif %}
+{% endblock %}

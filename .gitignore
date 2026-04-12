@@ -1,0 +1,77 @@
+# ============================================================
+# SIGMA - .gitignore
+# ============================================================
+
+# Variables de entorno (NUNCA subir al repositorio)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# Entorno virtual
+venv/
+.venv/
+ENV/
+env/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+staticfiles/
+media/
+
+# Logs (ignorar archivos .log pero mantener el directorio)
+logs/*.log
+!logs/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Cloudflare Tunnel (temporales)
+cloudflare_url.txt
+cloudflare_log.txt
+
+# Cobertura de tests
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Backups (dumps SQL, ZIPs)
+backups/
+*.sql
+*.dump
+SIGMA_BACKUP_*
+RESTAURAR.md
+
+# Configuración local de herramientas
+
+# Migraciones generadas automáticamente (opcional)
+# core/migrations/

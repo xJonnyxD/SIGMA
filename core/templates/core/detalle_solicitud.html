@@ -1,0 +1,120 @@
+{% extends 'core/base.html' %}
+{% block title %}Detalle — {{ solicitud.titulo }}{% endblock %}
+
+{% block content %}
+<div style="max-width:900px; margin:0 auto;">
+
+    <!-- Breadcrumb -->
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:22px;">
+        <a href="{% url 'bandeja_solicitudes' %}" style="color:#718096; text-decoration:none; font-size:14px;">← Bandeja</a>
+        <span style="color:#cbd5e0;">/</span>
+        <span style="font-size:14px; color:#1E2A3A; font-weight:600;">Detalle solicitud</span>
+    </div>
+
+    <!-- Cabecera -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:20px;">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+            <h1 style="margin:0; font-size:20px; font-weight:700; color:#1E2A3A;">📋 {{ solicitud.titulo }}</h1>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% if solicitud.esta_vencida %}
+                <span style="background:#fff5f5; color:#c53030; border:1px solid #feb2b2; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600;">⚠️ Vencida</span>
+                {% elif solicitud.activa %}
+                <span style="background:#f0fff4; color:#276749; border:1px solid #9ae6b4; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600;">✅ Activa</span>
+                {% else %}
+                <span style="background:#f7f8fa; color:#718096; border:1px solid #e2e8f0; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600;">Cerrada</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <p style="margin:0 0 16px; color:#4A5568; font-size:14px; line-height:1.7;">{{ solicitud.descripcion }}</p>
+
+        <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:13px; color:#718096; padding-top:14px; border-top:1px solid #f1f5f9;">
+            <span>📅 Fecha límite: <strong style="color:#1E2A3A;">{{ solicitud.fecha_limite|date:"d/m/Y" }}</strong></span>
+            {% if solicitud.creada_por %}
+            <span>👤 Creada por <strong style="color:#1E2A3A;">{{ solicitud.creada_por.get_full_name|default:solicitud.creada_por.username }}</strong></span>
+            {% endif %}
+            <span>🎯 <strong style="color:#1E2A3A;">{% if solicitud.dirigido_a_todas %}Todas las unidades{% else %}Unidades específicas{% endif %}</strong></span>
+            {% with progreso=solicitud.get_progreso %}
+            <span>📊 Progreso: <strong style="color:#1E2A3A;">{{ progreso.respondidas }}/{{ progreso.total }} ({{ progreso.porcentaje }}%)</strong></span>
+            {% endwith %}
+        </div>
+    </div>
+
+    <!-- Barra de progreso -->
+    {% with progreso=solicitud.get_progreso %}
+    {% if progreso.total > 0 %}
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:18px; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px; color:#4A5568;">
+            <span>Unidades que han respondido</span>
+            <strong>{{ progreso.respondidas }} de {{ progreso.total }}</strong>
+        </div>
+        <div style="background:#f0f2f5; border-radius:99px; height:10px; overflow:hidden;">
+            <div style="height:100%; background:{% if progreso.porcentaje >= 100 %}#38a169{% elif progreso.porcentaje >= 50 %}#d69e2e{% else %}#e53e3e{% endif %}; width:{{ progreso.porcentaje }}%; transition:width 0.4s ease; border-radius:99px;"></div>
+        </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Lista de respuestas -->
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden;">
+        <div style="padding:16px 20px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; justify-content:space-between;">
+            <h2 style="margin:0; font-size:15px; font-weight:700; color:#1E2A3A;">
+                📂 Respuestas recibidas <span style="background:#e2e8f0; color:#4A5568; font-size:12px; padding:2px 8px; border-radius:20px; margin-left:6px;">{{ respuestas.count }}</span>
+            </h2>
+        </div>
+
+        {% if respuestas %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Unidad</th>
+                    <th>Informe / Documento</th>
+                    <th>Responsable</th>
+                    <th>Fecha entrega</th>
+                    <th>Archivo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resp in respuestas %}
+                <tr>
+                    <td>
+                        <span style="font-weight:600; color:#1E2A3A;">{{ resp.unidad.nombre }}</span>
+                    </td>
+                    <td>
+                        {{ resp.nombre_informe }}
+                        {% if resp.observaciones %}
+                        <div style="font-size:12px; color:#718096; margin-top:2px;">{{ resp.observaciones|truncatechars:60 }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="color:#4A5568; font-size:13px;">
+                        {% if resp.colaborador_responsable %}
+                            {{ resp.colaborador_responsable.usuario.get_full_name|default:resp.colaborador_responsable.usuario.username }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="color:#4A5568; font-size:13px; white-space:nowrap;">
+                        {{ resp.fecha_entrega|date:"d/m/Y H:i" }}
+                    </td>
+                    <td>
+                        {% if resp.archivo_adjunto %}
+                        <a href="{{ resp.archivo_adjunto.url }}" target="_blank"
+                           style="color:#3182ce; text-decoration:none; font-size:13px; font-weight:500;">
+                            📎 Descargar
+                        </a>
+                        {% else %}
+                        <span style="color:#a0aec0; font-size:13px;">Sin archivo</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="padding:48px; text-align:center; color:#a0aec0;">
+            <div style="font-size:40px; margin-bottom:12px;">📭</div>
+            <p>Ninguna unidad ha respondido aún</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

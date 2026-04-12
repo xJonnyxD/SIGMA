@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#303845">
+    <meta name="description" content="SIGMA - Sistema Integrado de Gestión Municipal">
+    <title>SIGMA - {% block title %}Sistema Integrado de Gestión Municipal{% endblock %}</title>
+    
+    <style>
+        /* ===== RESET Y ESTILOS BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            background: linear-gradient(135deg, #303845 0%, #4A5568 100%);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+            gap: 20px;
+        }
+
+        .navbar-brand {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .navbar-brand a {
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+        .navbar-brand a:hover {
+            opacity: 0.9;
+        }
+
+        .navbar-brand img {
+            height: 36px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .navbar-menu {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex: 1;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .navbar-menu a {
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .navbar-menu a:hover {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+
+        .user-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.15);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .user-info img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: white;
+            object-fit: cover;
+            border: 2px solid white;
+        }
+
+        .btn-logout {
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* ===== CONTENEDOR PRINCIPAL ===== */
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+            flex: 1;
+            width: 100%;
+        }
+
+        /* ===== MENSAJES Y ALERTAS ===== */
+        .messages {
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert {
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left-color: #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left-color: #f5365c;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left-color: #17a2b8;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left-color: #ffc107;
+        }
+
+        /* ===== BOTONES ===== */
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+            user-select: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: #303845;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4A5568;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1E2A3A;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .btn-danger {
+            background: #f5365c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ec0c38;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        /* ===== FORMULARIOS ===== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .form-group input:hover,
+        .form-group select:hover,
+        .form-group textarea:hover {
+            border-color: #999;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #303845;
+            box-shadow: 0 0 0 3px rgba(48, 56, 69, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            background: #1E2A3A;
+            color: white;
+            padding: 24px 20px;
+            text-align: center;
+            border-top: 1px solid #303845;
+            margin-top: auto;
+            font-size: 13px;
+        }
+
+        .footer p {
+            color: rgba(255,255,255,0.8);
+            margin: 0;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .container {
+                margin: 15px auto;
+                padding: 0 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 10px 15px;
+                gap: 15px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .navbar-brand {
+                font-size: 18px;
+                order: -1;
+                width: 100%;
+                justify-content: center;
+                margin-bottom: 8px;
+            }
+
+            .navbar-brand img {
+                height: 32px;
+            }
+
+            .navbar-menu {
+                order: 2;
+                width: 100%;
+                justify-content: center;
+                gap: 3px;
+            }
+
+            .navbar-menu a {
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+
+            .user-section {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .user-info {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+
+            .user-info img {
+                width: 24px;
+                height: 24px;
+            }
+
+            .container {
+                margin: 12px auto;
+                padding: 0 12px;
+            }
+
+            .card {
+                padding: 15px;
+                border-radius: 8px;
+            }
+
+            .form-group {
+                margin-bottom: 15px;
+            }
+
+            .btn {
+                padding: 9px 16px;
+                font-size: 13px;
+            }
+
+            .alert {
+                padding: 12px 14px;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+
+            .navbar-brand {
+                font-size: 16px;
+                gap: 6px;
+                margin-bottom: 6px;
+            }
+
+            .navbar-brand img {
+                height: 28px;
+            }
+
+            .navbar-menu {
+                gap: 2px;
+                margin-bottom: 6px;
+            }
+
+            .navbar-menu a {
+                padding: 5px 8px;
+                font-size: 12px;
+            }
+
+            .user-section {
+                gap: 5px;
+            }
+
+            .user-info {
+                font-size: 11px;
+                padding: 4px 8px;
+                gap: 5px;
+            }
+
+            .user-info img {
+                width: 22px;
+                height: 22px;
+                border-width: 1px;
+            }
+
+            .btn-logout {
+                padding: 4px 8px;
+                font-size: 11px;
+                gap: 4px;
+            }
+
+            .container {
+                margin: 10px auto;
+                padding: 0 10px;
+            }
+
+            .messages {
+                margin-bottom: 12px;
+            }
+
+            .alert {
+                padding: 10px 12px;
+                font-size: 12px;
+                gap: 8px;
+            }
+
+            .card {
+                padding: 12px;
+                border-radius: 6px;
+            }
+
+            .form-group {
+                margin-bottom: 12px;
+            }
+
+            .form-group label {
+                font-size: 13px;
+                margin-bottom: 5px;
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+
+            .form-group textarea {
+                min-height: 80px;
+            }
+
+            .btn {
+                padding: 8px 14px;
+                font-size: 12px;
+                width: 100%;
+            }
+
+            .footer {
+                padding: 16px 12px;
+                font-size: 12px;
+            }
+        }
+
+        /* ===== UTILIDADES ===== */
+        .text-center {
+            text-align: center;
+        }
+
+        .text-muted {
+            color: #999;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .p-20 {
+            padding: 20px;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- NAVBAR -->
+    {% if user.is_authenticated %}
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <a href="/">
+                <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro">
+                <span>SIGMA</span>
+            </a>
+        </div>
+
+        <div class="navbar-menu">
+            <a href="/visor-maestro/" title="Dashboard principal">📊 Visor</a>
+            <a href="/mis-entregas/" title="Mis entregables">📁 Entregas</a>
+            <a href="/subir/" title="Subir nuevo entregable">📤 Subir</a>
+            {% if user.is_staff %}
+            <a href="/admin/" title="Panel de administración">⚙️ Admin</a>
+            {% endif %}
+        </div>
+
+        <div class="user-section">
+            <div class="user-info">
+                <span>👤 {{ user.get_full_name|default:user.username }}</span>
+            </div>
+            <a href="{% url 'logout' %}" class="btn-logout" title="Cerrar sesión">🚪 Salir</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="container">
+        <!-- MENSAJES Y ALERTAS -->
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">
+                {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- CONTENIDO DINÁMICO -->
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>🏛️ SIGMA - Sistema Integrado de Gestión Municipal © {% now "Y" %} San Salvador Centro</p>
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

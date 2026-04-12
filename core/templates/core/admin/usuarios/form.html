@@ -1,0 +1,117 @@
+{% extends 'core/base.html' %}
+{% block title %}{% if editando %}Editar{% else %}Nuevo{% endif %} Usuario{% endblock %}
+
+{% block content %}
+<div style="max-width:720px; margin:0 auto;">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+        <a href="{% url 'lista_usuarios' %}" style="color:#718096; text-decoration:none; font-size:14px;">← Usuarios</a>
+        <span style="color:#cbd5e0;">/</span>
+        <h1 style="margin:0; font-size:20px; font-weight:700; color:#1E2A3A;">
+            {% if editando %}Editar: {{ usuario.get_full_name|default:usuario.username }}{% else %}Nuevo usuario{% endif %}
+        </h1>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <!-- Sección: Datos de acceso -->
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:16px;">
+            <h3 style="margin:0 0 18px; font-size:15px; font-weight:700; color:#1E2A3A;">Datos de acceso</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                {% if not editando %}
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Usuario <span style="color:#dc2626;">*</span></label>
+                    <input type="text" name="username" required
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+                {% endif %}
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">
+                        Contraseña {% if not editando %}<span style="color:#dc2626;">*</span>{% else %}<span style="color:#a0aec0; font-weight:400;">(dejar vacío para no cambiar)</span>{% endif %}
+                    </label>
+                    <input type="password" name="password" {% if not editando %}required{% endif %}
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Email</label>
+                    <input type="email" name="email" value="{{ usuario.email|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+            </div>
+
+            <!-- Roles -->
+            <div style="margin-top:16px; display:flex; gap:24px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                    <input type="checkbox" name="is_staff" value="1"
+                           {% if usuario.is_staff %}checked{% endif %}
+                           style="width:16px; height:16px;">
+                    Admin (staff)
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#4A5568;">
+                    <input type="checkbox" name="is_superuser" value="1"
+                           {% if usuario.is_superuser %}checked{% endif %}
+                           style="width:16px; height:16px;">
+                    Super administrador
+                </label>
+            </div>
+        </div>
+
+        <!-- Sección: Datos personales -->
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:16px;">
+            <h3 style="margin:0 0 18px; font-size:15px; font-weight:700; color:#1E2A3A;">Datos personales</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Nombre</label>
+                    <input type="text" name="first_name" value="{{ usuario.first_name|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Apellido</label>
+                    <input type="text" name="last_name" value="{{ usuario.last_name|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección: Datos laborales -->
+        <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:24px; margin-bottom:24px;">
+            <h3 style="margin:0 0 4px; font-size:15px; font-weight:700; color:#1E2A3A;">Datos laborales</h3>
+            <p style="margin:0 0 16px; color:#a0aec0; font-size:13px;">Opcional. Si ingresas un cargo, se creará el registro de Colaborador.</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Cargo</label>
+                    <input type="text" name="cargo" value="{{ colaborador.cargo|default:'' }}"
+                           placeholder="Ej: Analista de Presupuesto"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Unidad organizativa</label>
+                    <select name="unidad" style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit; background:#fff;">
+                        <option value="">— Sin unidad —</option>
+                        {% for u in unidades %}
+                        <option value="{{ u.pk }}" {% if colaborador.unidad_id == u.pk %}selected{% endif %}>{{ u.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Teléfono personal</label>
+                    <input type="text" name="telefono_personal" value="{{ colaborador.telefono_personal|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:13px; font-weight:600; color:#4A5568; margin-bottom:6px;">Teléfono de oficina</label>
+                    <input type="text" name="telefono_oficina" value="{{ colaborador.telefono_oficina|default:'' }}"
+                           style="width:100%; padding:9px 12px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; box-sizing:border-box; font-family:inherit;">
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:12px; justify-content:flex-end;">
+            <a href="{% url 'lista_usuarios' %}" style="padding:10px 20px; border-radius:8px; border:1px solid #e2e8f0; color:#4A5568; text-decoration:none; font-size:14px; font-weight:600;">Cancelar</a>
+            <button type="submit" style="background:#303845; color:#fff; padding:10px 24px; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                {% if editando %}Guardar cambios{% else %}Crear usuario{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'core/base.html' %}
+{% block title %}Mis Vaciados{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Vaciado de Información</h1>
+        <p class="subtitle">Formularios asignados a {{ unidad.nombre }}</p>
+    </div>
+</div>
+
+{% if vaciados %}
+<div class="cards-grid">
+    {% for item in vaciados %}
+    <div class="card {% if item.estado == 'enviado' %}card-success{% elif item.plantilla.esta_vencida %}card-danger{% endif %}">
+        <div class="card-header">
+            <h4>{{ item.plantilla.titulo }}</h4>
+            {% if item.estado == 'enviado' %}
+                <span class="badge badge-success">Enviado</span>
+            {% elif item.estado == 'borrador' %}
+                <span class="badge badge-secondary">Borrador guardado</span>
+            {% else %}
+                <span class="badge badge-warning">Pendiente</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if item.plantilla.descripcion %}
+            <p class="text-muted">{{ item.plantilla.descripcion|truncatechars:100 }}</p>
+            {% endif %}
+
+            {% if item.plantilla.fecha_limite %}
+            <p style="margin-top: 8px">
+                <strong>Fecha límite:</strong>
+                <span {% if item.plantilla.esta_vencida %}style="color:#e53e3e; font-weight:600"{% endif %}>
+                    {{ item.plantilla.fecha_limite|date:"d/m/Y" }}
+                    {% if item.plantilla.esta_vencida %} — Vencido{% endif %}
+                </span>
+            </p>
+            {% endif %}
+
+            {% if item.plantilla.instrucciones %}
+            <details style="margin-top:8px">
+                <summary class="text-muted" style="cursor:pointer; font-size:13px">Ver instrucciones</summary>
+                <p style="margin-top:6px; font-size:13px">{{ item.plantilla.instrucciones }}</p>
+            </details>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            {% if item.estado == 'enviado' %}
+                <span class="text-muted" style="font-size:13px">
+                    ✅ Enviado el {{ item.respuesta.fecha_envio|date:"d/m/Y H:i" }}
+                </span>
+            {% else %}
+                <a href="{% url 'responder_vaciado' item.plantilla.pk %}" class="btn btn-primary btn-sm">
+                    {% if item.estado == 'borrador' %}Continuar llenando{% else %}Completar ahora{% endif %}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No tienes vaciados asignados en este momento.</p>
+</div>
+{% endif %}
+{% endblock %}

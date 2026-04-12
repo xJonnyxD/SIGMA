@@ -1,0 +1,109 @@
+{% extends 'core/base.html' %}
+{% block title %}Usuarios{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 style="margin:0; font-size:22px; font-weight:700; color:#1E2A3A;">👥 Usuarios</h1>
+        <p style="margin:4px 0 0; color:#718096; font-size:14px;">{{ total }} usuarios en el sistema</p>
+    </div>
+    <a href="{% url 'crear_usuario' %}" style="background:#303845; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">+ Nuevo usuario</a>
+</div>
+
+<!-- Búsqueda -->
+<form method="get" style="margin-bottom:20px; display:flex; gap:8px;">
+    <input type="text" name="q" value="{{ busqueda }}"
+           placeholder="Buscar por nombre o usuario..."
+           style="flex:1; padding:9px 14px; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; font-family:inherit;">
+    <button type="submit" style="background:#303845; color:#fff; padding:9px 18px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer;">Buscar</button>
+    {% if busqueda %}<a href="{% url 'lista_usuarios' %}" style="padding:9px 14px; border-radius:8px; border:1px solid #e2e8f0; color:#718096; text-decoration:none; font-size:13px;">Limpiar</a>{% endif %}
+</form>
+
+<div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden;">
+{% if usuarios %}
+<table style="width:100%; border-collapse:collapse; font-size:14px;">
+    <thead>
+        <tr style="background:#f7f8fa; border-bottom:2px solid #e2e8f0;">
+            <th style="padding:12px 20px; text-align:left; color:#4A5568; font-weight:600;">Usuario</th>
+            <th style="padding:12px 16px; text-align:left; color:#4A5568; font-weight:600;">Cargo / Unidad</th>
+            <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:100px;">Rol</th>
+            <th style="padding:12px 16px; text-align:center; color:#4A5568; font-weight:600; width:80px;">Estado</th>
+            <th style="padding:12px 16px; text-align:right; color:#4A5568; font-weight:600; width:100px;">Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for u in usuarios %}
+    <tr style="border-bottom:1px solid #f1f5f9;">
+        <td style="padding:12px 20px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <!-- Avatar -->
+                {% if u.perfil.foto %}
+                <img src="{{ u.perfil.foto.url }}" alt=""
+                     style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid #e2e8f0;">
+                {% else %}
+                <div style="width:38px; height:38px; border-radius:50%; background:#303845; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:15px; flex-shrink:0;">
+                    {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+                </div>
+                {% endif %}
+                <div>
+                    <div style="font-weight:600; color:#1E2A3A;">{{ u.get_full_name|default:u.username }}</div>
+                    <div style="font-size:12px; color:#a0aec0;">@{{ u.username }}</div>
+                </div>
+            </div>
+        </td>
+        <td style="padding:12px 16px;">
+            {% if u.colaborador %}
+            <div style="font-size:13px; color:#4A5568;">{{ u.colaborador.cargo }}</div>
+            {% if u.colaborador.unidad %}
+            <div style="font-size:12px; color:#a0aec0;">{{ u.colaborador.unidad.nombre|truncatechars:30 }}</div>
+            {% endif %}
+            {% else %}
+            <span style="color:#a0aec0; font-size:13px;">—</span>
+            {% endif %}
+        </td>
+        <td style="padding:12px 16px; text-align:center;">
+            {% if u.is_superuser %}
+            <span style="background:#fef3c7; color:#d97706; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;">Super Admin</span>
+            {% elif u.is_staff %}
+            <span style="background:#dbeafe; color:#1d4ed8; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;">Admin</span>
+            {% else %}
+            <span style="background:#f3f4f6; color:#6b7280; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Colaborador</span>
+            {% endif %}
+        </td>
+        <td style="padding:12px 16px; text-align:center;">
+            {% if u.is_active %}
+            <span style="background:#dcfce7; color:#16a34a; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Activo</span>
+            {% else %}
+            <span style="background:#fee2e2; color:#dc2626; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;">Inactivo</span>
+            {% endif %}
+        </td>
+        <td style="padding:12px 16px; text-align:right;">
+            <a href="{% url 'editar_usuario' u.pk %}" style="color:#4A5568; text-decoration:none; margin-right:10px; font-size:14px;" title="Editar">✏️</a>
+            {% if u.pk != request.user.pk %}
+            <button onclick="confirmarEliminar({{ u.pk }}, '{{ u.get_full_name|default:u.username|escapejs }}')"
+                    style="background:none; border:none; cursor:pointer; font-size:14px; color:#dc2626; padding:0;" title="Eliminar">🗑️</button>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div style="padding:60px; text-align:center; color:#a0aec0;">
+    <div style="font-size:48px; margin-bottom:12px;">👥</div>
+    <p>No se encontraron usuarios.</p>
+</div>
+{% endif %}
+</div>
+
+<form id="form-eliminar" method="post" action="" style="display:none;">{% csrf_token %}</form>
+<script>
+function confirmarEliminar(pk, nombre) {
+    if (confirm('¿Eliminar el usuario "' + nombre + '"?\nEsta acción no se puede deshacer.')) {
+        const f = document.getElementById('form-eliminar');
+        f.action = '/admin-panel/usuarios/' + pk + '/eliminar/';
+        f.submit();
+    }
+}
+</script>
+{% endblock %}

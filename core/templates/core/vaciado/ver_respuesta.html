@@ -1,0 +1,45 @@
+{% extends 'core/base.html' %}
+{% block title %}Respuesta — {{ respuesta.plantilla.titulo }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Respuesta de {{ respuesta.unidad.nombre }}</h1>
+        <p class="subtitle">
+            {{ respuesta.plantilla.titulo }} ·
+            Enviado por {{ respuesta.respondido_por.get_full_name|default:respuesta.respondido_por.username }}
+            {% if respuesta.fecha_envio %}el {{ respuesta.fecha_envio|date:"d/m/Y H:i" }}{% endif %}
+        </p>
+    </div>
+    <a href="{% url 'detalle_vaciado' respuesta.plantilla.pk %}" class="btn btn-secondary">← Volver</a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 800px">
+    {% for valor in respuesta.valores.all %}
+    <div class="form-card">
+        <p class="form-label" style="margin-bottom: 6px">{{ valor.campo.etiqueta }}</p>
+        <small class="text-muted d-block" style="margin-bottom: 8px">
+            {{ valor.campo.get_tipo_display }}{% if valor.campo.requerido %} — Obligatorio{% endif %}
+        </small>
+
+        {% if valor.campo.tipo == 'archivo' %}
+            {% if valor.valor_archivo %}
+            <a href="{{ valor.valor_archivo.url }}" target="_blank" class="btn btn-secondary btn-sm">
+                Descargar archivo
+            </a>
+            {% else %}
+            <span class="text-muted">Sin archivo adjunto</span>
+            {% endif %}
+        {% elif valor.valor_texto %}
+            <p style="background:#f7fafc; padding:10px 14px; border-radius:6px; margin:0; white-space:pre-wrap">
+                {{ valor.valor_texto }}
+            </p>
+        {% else %}
+            <span class="text-muted">(Sin respuesta)</span>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted">Esta respuesta no tiene valores registrados.</p>
+    {% endfor %}
+</div>
+{% endblock %}

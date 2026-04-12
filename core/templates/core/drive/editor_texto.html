@@ -1,0 +1,350 @@
+{% extends 'core/base.html' %}
+{% block title %}Editar — {{ doc.titulo }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout editor ── */
+.editor-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 148px);
+    min-height: 500px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+}
+
+/* ── Barra superior ── */
+.editor-bar {
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+.editor-bar-back {
+    color: rgba(255,255,255,0.75);
+    font-size: 18px;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: color 0.15s;
+}
+.editor-bar-back:hover { color: #fff; }
+.editor-bar-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.editor-bar-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    flex-shrink: 0;
+}
+.ebar-btn {
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.ebar-btn:hover { background: rgba(255,255,255,0.22); }
+.ebar-btn.save {
+    background: #10b981;
+    border-color: #059669;
+    font-weight: 700;
+    font-size: 13px;
+}
+.ebar-btn.save:hover { background: #059669; }
+
+/* ── Notas de versión ── */
+.editor-notes-bar {
+    background: #1a1a2e;
+    border-bottom: 1px solid #333;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+.editor-notes-bar label {
+    font-size: 12px;
+    color: #aaa;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.editor-notes-input {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: #ddd;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.editor-notes-input:focus { border-color: #10b981; }
+.editor-notes-input::placeholder { color: #555; }
+.editor-shortcut-hint {
+    font-size: 11px;
+    color: #555;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ── Área de edición ── */
+.editor-body {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+}
+
+/* Números de línea */
+.editor-lines {
+    background: #1e1e1e;
+    border-right: 1px solid #333;
+    padding: 16px 0;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #555;
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    flex-shrink: 0;
+    width: 48px;
+    padding-right: 10px;
+    box-sizing: border-box;
+}
+
+/* Textarea principal */
+.editor-textarea {
+    flex: 1;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    padding: 16px;
+    border: none;
+    resize: none;
+    outline: none;
+    tab-size: 4;
+    overflow-y: auto;
+    overflow-x: auto;
+    white-space: pre;
+    spellcheck: false;
+    box-sizing: border-box;
+    width: 100%;
+}
+.editor-textarea:focus { background: #1a1a1a; }
+.editor-textarea::selection { background: rgba(100,149,237,0.35); }
+
+/* ── Barra de estado inferior ── */
+.editor-statusbar {
+    background: #0e7a0d;
+    color: rgba(255,255,255,0.75);
+    padding: 4px 16px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+}
+.editor-statusbar .unsaved { color: #fbbf24; font-weight: 700; }
+
+/* ── Modal de confirmación de salida ── */
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<div style="margin-bottom:12px; font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <a href="{% url 'drive_home' %}" style="color:var(--text-muted); text-decoration:none;">📂 Drive</a>
+    <span>›</span>
+    <a href="{% url 'drive_documento' pk=doc.pk %}" style="color:var(--text-muted); text-decoration:none;">{{ doc.titulo|truncatechars:35 }}</a>
+    <span>›</span>
+    <span style="color:var(--text-primary); font-weight:600;">Editor</span>
+</div>
+
+<form method="post" id="editorForm">
+    {% csrf_token %}
+    <div class="editor-wrapper">
+
+        <!-- ── Barra de herramientas ── -->
+        <div class="editor-bar">
+            <a href="{% url 'visor_documento' pk=doc.pk %}" class="editor-bar-back"
+               id="btnVolver" title="Volver al visor">←</a>
+            <span class="editor-bar-title">✏️ {{ doc.titulo }}</span>
+            <span class="editor-bar-badge">v{{ version.numero_version }} → nueva versión</span>
+            <div style="display:flex; gap:7px;">
+                <a href="{% url 'visor_documento' pk=doc.pk %}" class="ebar-btn" id="cancelBtn">Cancelar</a>
+                <button type="submit" class="ebar-btn save" id="saveBtn">
+                    💾 Guardar nueva versión
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Notas de versión ── -->
+        <div class="editor-notes-bar">
+            <label for="notas">📝 Notas:</label>
+            <input type="text" name="notas" id="notas" class="editor-notes-input"
+                   placeholder="Describe los cambios de esta versión (opcional)"
+                   maxlength="500" value="Editado en línea vía SIGMA">
+            <span class="editor-shortcut-hint">Ctrl+S para guardar · Esc para salir</span>
+        </div>
+
+        <!-- ── Área de código ── -->
+        <div class="editor-body">
+            <div class="editor-lines" id="lineNumbers">1</div>
+            <textarea
+                name="contenido"
+                id="editorTextarea"
+                class="editor-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                wrap="off">{{ contenido }}</textarea>
+        </div>
+
+        <!-- ── Barra de estado ── -->
+        <div class="editor-statusbar">
+            <span>{{ version.nombre_archivo }}</span>
+            <span id="cursorPos">Ln 1, Col 1</span>
+            <span id="charCount">0 caracteres</span>
+            <span id="lineCount">0 líneas</span>
+            <span id="unsavedIndicator" class="unsaved" style="display:none;">● Sin guardar</span>
+        </div>
+
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const ta       = document.getElementById('editorTextarea');
+    const lines    = document.getElementById('lineNumbers');
+    const cursor   = document.getElementById('cursorPos');
+    const chars    = document.getElementById('charCount');
+    const lineCount= document.getElementById('lineCount');
+    const unsaved  = document.getElementById('unsavedIndicator');
+    let   isDirty  = false;
+
+    // ── Números de línea ─────────────────────────────────────────────────
+    function updateLineNumbers() {
+        const n = (ta.value.match(/\n/g) || []).length + 1;
+        lines.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+        lineCount.textContent = n + ' línea' + (n !== 1 ? 's' : '');
+    }
+
+    // ── Posición del cursor ──────────────────────────────────────────────
+    function updateCursor() {
+        const txt = ta.value.substring(0, ta.selectionStart);
+        const ln  = (txt.match(/\n/g) || []).length + 1;
+        const col = ta.selectionStart - txt.lastIndexOf('\n');
+        cursor.textContent = `Ln ${ln}, Col ${col}`;
+    }
+
+    // ── Contador de caracteres ───────────────────────────────────────────
+    function updateChars() {
+        const n = ta.value.length;
+        chars.textContent = n.toLocaleString() + ' carácter' + (n !== 1 ? 'es' : '');
+    }
+
+    // ── Sincronizar scroll de números de línea ───────────────────────────
+    ta.addEventListener('scroll', () => {
+        lines.scrollTop = ta.scrollTop;
+    });
+
+    // ── Eventos del textarea ─────────────────────────────────────────────
+    ta.addEventListener('input', () => {
+        updateLineNumbers();
+        updateChars();
+        updateCursor();
+        if (!isDirty) {
+            isDirty = true;
+            unsaved.style.display = '';
+        }
+    });
+    ta.addEventListener('click', updateCursor);
+    ta.addEventListener('keyup', updateCursor);
+
+    // ── Tab → insertar 4 espacios ─────────────────────────────────────────
+    ta.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = ta.selectionStart;
+            const end   = ta.selectionEnd;
+            ta.value    = ta.value.substring(0, start) + '    ' + ta.value.substring(end);
+            ta.selectionStart = ta.selectionEnd = start + 4;
+            updateLineNumbers();
+            isDirty = true;
+            unsaved.style.display = '';
+        }
+
+        // Ctrl+S → guardar
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            document.getElementById('editorForm').submit();
+        }
+
+        // Escape → volver al visor (con confirmación si hay cambios)
+        if (e.key === 'Escape') {
+            if (isDirty) {
+                if (confirm('¿Salir sin guardar? Los cambios no guardados se perderán.')) {
+                    window.location.href = '{% url "visor_documento" pk=doc.pk %}';
+                }
+            } else {
+                window.location.href = '{% url "visor_documento" pk=doc.pk %}';
+            }
+        }
+    });
+
+    // ── Advertencia al salir sin guardar ─────────────────────────────────
+    window.addEventListener('beforeunload', function(e) {
+        if (isDirty) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    // El form submit marca como guardado
+    document.getElementById('editorForm').addEventListener('submit', () => {
+        isDirty = false;
+    });
+    // El botón Cancelar no necesita confirmación de beforeunload
+    document.getElementById('cancelBtn')?.addEventListener('click', () => {
+        isDirty = false;
+    });
+
+    // ── Inicializar ──────────────────────────────────────────────────────
+    updateLineNumbers();
+    updateChars();
+    updateCursor();
+    ta.focus();
+    // Posicionar cursor al final
+    ta.selectionStart = ta.selectionEnd = ta.value.length;
+})();
+</script>
+{% endblock %}

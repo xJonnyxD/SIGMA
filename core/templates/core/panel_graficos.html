@@ -1,0 +1,581 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Panel de Gráficos{% endblock %}
+
+{% block extra_css %}
+<style>
+    * { box-sizing: border-box; }
+
+    .graficos-container {
+        padding: 20px;
+        background: #f8f9fa;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    h1 { color: #303845; margin-bottom: 30px; font-size: 28px; }
+
+    /* FILTROS */
+    .filtros-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .filtros-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 15px;
+        align-items: flex-end;
+    }
+    .filtro-grupo { display: flex; flex-direction: column; }
+    .filtro-grupo label {
+        font-weight: 600; color: #303845; margin-bottom: 8px;
+        font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .filtro-grupo select,
+    .filtro-grupo input {
+        padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px;
+        font-size: 14px; width: 100%; background: #fff; transition: all .3s;
+    }
+    .filtro-grupo select:focus,
+    .filtro-grupo input:focus {
+        outline: none; border-color: #303845;
+        box-shadow: 0 0 0 3px rgba(48,56,69,0.1);
+    }
+    .btn-filtrar {
+        background: #303845; color: white; padding: 10px 20px;
+        border: none; border-radius: 6px; cursor: pointer;
+        font-size: 14px; font-weight: 600; height: 42px; width: 100%;
+        transition: all .3s;
+    }
+    .btn-filtrar:hover { background: #4A5568; }
+
+    /* EXPORTAR */
+    .export-buttons {
+        display: flex; gap: 10px; margin-bottom: 20px;
+        justify-content: flex-end; flex-wrap: wrap;
+    }
+    .btn-export {
+        background: #2e7d32; color: white; padding: 10px 16px;
+        border: none; border-radius: 6px; cursor: pointer; font-size: 13px;
+        display: inline-flex; align-items: center; gap: 6px;
+        font-weight: 600; transition: all .3s;
+    }
+    .btn-export:hover { background: #1b5e20; }
+
+    /* STATS */
+    .stats-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 15px; margin-bottom: 30px;
+    }
+    .stat-mini-card {
+        background: linear-gradient(135deg, #303845 0%, #4A5568 100%);
+        color: white; padding: 20px; border-radius: 10px;
+        text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: all .3s;
+    }
+    .stat-mini-card:hover { transform: translateY(-5px); }
+    .stat-mini-card .numero { font-size: 32px; font-weight: bold; margin-bottom: 8px; }
+    .stat-mini-card .etiqueta { font-size: 12px; opacity: .95; font-weight: 500; }
+
+    /* GRID */
+    .graficos-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px; margin-bottom: 20px;
+    }
+    .grafico-card {
+        background: white; border-radius: 12px; padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        display: flex; flex-direction: column;
+        transition: all .3s; min-height: 400px;
+    }
+    .grafico-card:hover { box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+    .grafico-card h3 {
+        margin-bottom: 15px; color: #303845; font-size: 16px; font-weight: 600;
+        border-bottom: 2px solid #f0f2f5; padding-bottom: 12px;
+        display: flex; justify-content: space-between; align-items: center;
+        flex-shrink: 0;
+    }
+    .grafico-card h3 button {
+        background: #f0f2f5; border: none; border-radius: 4px;
+        padding: 6px 10px; font-size: 12px; cursor: pointer;
+        transition: all .3s; font-weight: 500;
+    }
+    .grafico-card h3 button:hover { background: #e0e2e5; }
+    .grafico-contenedor {
+        flex: 1; position: relative; width: 100%; min-height: 300px;
+    }
+    canvas { width: 100% !important; height: 100% !important; }
+    .grafico-full-width { grid-column: span 2; }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+        .graficos-grid { grid-template-columns: 1fr; }
+        .grafico-full-width { grid-column: span 1; }
+        .stats-mini-grid { grid-template-columns: repeat(2, 1fr); }
+        .filtros-grid { grid-template-columns: 1fr; }
+        h1 { font-size: 22px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="graficos-container">
+    <h1>📊 Panel de Gráficos</h1>
+
+    <div class="export-buttons">
+        <button class="btn-export" onclick="exportarTodoComoPDF()">📄 Exportar PDF</button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filtros-card">
+        <form method="get" action="{% url 'panel_graficos' %}">
+            <div class="filtros-grid">
+                <div class="filtro-grupo">
+                    <label>📅 Período</label>
+                    <select name="periodo">
+                        <option value="dia"    {% if periodo_seleccionado == 'dia'    %}selected{% endif %}>Por día</option>
+                        <option value="semana" {% if periodo_seleccionado == 'semana' %}selected{% endif %}>Por semana</option>
+                        <option value="mes"    {% if periodo_seleccionado == 'mes'    %}selected{% endif %}>Por mes</option>
+                        <option value="año"    {% if periodo_seleccionado == 'año'    %}selected{% endif %}>Por año</option>
+                    </select>
+                </div>
+                <div class="filtro-grupo">
+                    <label>📆 Año</label>
+                    <select name="año">
+                        {% for a in años_disponibles %}
+                        <option value="{{ a }}" {% if año_seleccionado == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filtro-grupo">
+                    <label>📍 Inicio</label>
+                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}">
+                </div>
+                <div class="filtro-grupo">
+                    <label>📍 Fin</label>
+                    <input type="date" name="fecha_fin" value="{{ fecha_fin }}">
+                </div>
+                <div class="filtro-grupo">
+                    <button type="submit" class="btn-filtrar">🔍 Filtrar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-mini-grid">
+        <div class="stat-mini-card">
+            <div class="numero">{{ total_entregas }}</div>
+            <div class="etiqueta">Entregas totales</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="numero">{{ total_solicitudes }}</div>
+            <div class="etiqueta">Solicitudes</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="numero">{{ total_respuestas }}</div>
+            <div class="etiqueta">Respuestas</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="numero">{{ total_unidades }}</div>
+            <div class="etiqueta">Unidades</div>
+        </div>
+        <div class="stat-mini-card">
+            <div class="numero">{{ promedio_respuesta_global }}</div>
+            <div class="etiqueta">Promedio días resp.</div>
+        </div>
+    </div>
+
+    <!-- FILA 1 -->
+    <div class="graficos-grid">
+        <div class="grafico-card" id="card1">
+            <h3>📈 Entregas por período <button onclick="exportarPNG('card1')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoEntregas"></canvas></div>
+        </div>
+        <div class="grafico-card" id="card2">
+            <h3>📋 Solicitudes vs Respuestas <button onclick="exportarPNG('card2')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoSolicitudesRespuestas"></canvas></div>
+        </div>
+    </div>
+
+    <!-- FILA 2 -->
+    <div class="graficos-grid">
+        <div class="grafico-card" id="card3">
+            <h3>🏢 Top 10 unidades <button onclick="exportarPNG('card3')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoTopUnidades"></canvas></div>
+        </div>
+        <div class="grafico-card" id="card4">
+            <h3>📊 Distribución periodicidad <button onclick="exportarPNG('card4')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoPeriodicidad"></canvas></div>
+        </div>
+    </div>
+
+    <!-- FILA 3 -->
+    <div class="graficos-grid">
+        <div class="grafico-card" id="card5">
+            <h3>📊 Comparativa por años <button onclick="exportarPNG('card5')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoComparativaAnios"></canvas></div>
+        </div>
+        <div class="grafico-card" id="card6">
+            <h3>📅 Entregas {{ año_seleccionado }} <button onclick="exportarPNG('card6')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoMensualAnio"></canvas></div>
+        </div>
+    </div>
+
+    <!-- FILA 4: apiladas full width -->
+    <div class="graficos-grid">
+        <div class="grafico-card grafico-full-width" id="card7">
+            <h3>📚 Periodicidad por año (apiladas) <button onclick="exportarPNG('card7')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoBarrasApiladas"></canvas></div>
+        </div>
+    </div>
+
+    <!-- FILA 5 -->
+    <div class="graficos-grid">
+        <div class="grafico-card" id="card8">
+            <h3>🎯 Distribución radar por unidad <button onclick="exportarPNG('card8')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoRadar"></canvas></div>
+        </div>
+        <div class="grafico-card" id="card9">
+            <h3>📌 Dispersión tiempo vs cantidad <button onclick="exportarPNG('card9')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoDispersion"></canvas></div>
+        </div>
+    </div>
+
+    <!-- FILA 6 -->
+    <div class="graficos-grid">
+        <div class="grafico-card" id="card10">
+            <h3>🔥 Entregas por día de semana <button onclick="exportarPNG('card10')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoCalor"></canvas></div>
+        </div>
+        <div class="grafico-card" id="card11">
+            <h3>👁️ Públicos vs Privados <button onclick="exportarPNG('card11')">⬇️ PNG</button></h3>
+            <div class="grafico-contenedor"><canvas id="graficoVisibilidad"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+// ============================================================
+// DATOS DESDE DJANGO
+// ============================================================
+const DATOS = {
+    periodos:             {{ periodos|safe }},
+    totalesEntregas:      {{ totales_entregas|safe }},
+    totalesSolicitudes:   {{ totales_solicitudes|safe }},
+    totalesRespuestas:    {{ totales_respuestas|safe }},
+    unidadesNombres:      {{ unidades_nombres|safe }},
+    unidadesTotales:      {{ unidades_totales|safe }},
+    tiposPeriodicidad:    {{ tipos_periodicidad|safe }},
+    conteosPeriodicidad:  {{ conteos_periodicidad|safe }},
+    publicos:             {{ publicos|default:0 }},
+    privados:             {{ privados|default:0 }},
+    años:                 {{ años|safe }},
+    entregasPorAño:       {{ entregas_por_año|safe }},
+    mesesAño:             {{ meses_año|safe }},
+    totalesMesAño:        {{ totales_mes_año|safe }},
+    unidadesRadar:        {{ unidades_radar|safe }},
+    entregasRadar:        {{ entregas_radar|safe }},
+    datosDispersion:      {{ datos_dispersion|safe }},
+    diasSemana:           {{ dias_semana|safe }},
+    calorDatos:           {{ calor_datos|safe }},
+};
+
+// Datos apilados por año
+const APILADOS = {
+    {% for anio, valores in datos_apilados.items %}
+    "{{ anio }}": {{ valores }},
+    {% endfor %}
+};
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+const PALETA = ['#303845','#4A5568','#718096','#8E44AD','#3498DB','#E67E22','#2E7D32','#E74C3C','#9B59B6','#F39C12'];
+
+function colores(n) {
+    return Array.from({ length: n }, (_, i) => PALETA[i % PALETA.length]);
+}
+
+const charts = {};
+
+function grafico(id, config) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (charts[id]) charts[id].destroy();
+    try {
+        charts[id] = new Chart(el.getContext('2d'), config);
+    } catch(e) {
+        console.error('Error en ' + id + ':', e);
+    }
+}
+
+function exportarPNG(cardId) {
+    html2canvas(document.getElementById(cardId), { scale: 2, backgroundColor: '#fff' })
+        .then(c => {
+            const a = document.createElement('a');
+            a.download = cardId + '-' + Date.now() + '.png';
+            a.href = c.toDataURL();
+            a.click();
+        });
+}
+
+function exportarTodoComoPDF() {
+    const el = document.querySelector('.graficos-container');
+    html2canvas(el, { scale: 1.2, backgroundColor: '#f8f9fa' }).then(c => {
+        const pdf = new jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [c.width * 0.75, c.height * 0.75] });
+        pdf.addImage(c.toDataURL(), 'PNG', 0, 0, c.width * 0.75, c.height * 0.75);
+        pdf.save('panel-graficos-' + Date.now() + '.pdf');
+    });
+}
+
+// ============================================================
+// INICIALIZAR GRÁFICOS
+// ============================================================
+document.addEventListener('DOMContentLoaded', function () {
+
+    // 1. Entregas por período (línea)
+    if (DATOS.periodos.length) {
+        grafico('graficoEntregas', {
+            type: 'line',
+            data: {
+                labels: DATOS.periodos,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.totalesEntregas,
+                    borderColor: '#303845',
+                    backgroundColor: 'rgba(48,56,69,0.1)',
+                    borderWidth: 2, fill: true, tension: 0.4,
+                    pointRadius: 4, pointBackgroundColor: '#303845',
+                    pointBorderColor: '#fff', pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { tooltip: { mode: 'index', intersect: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 2. Solicitudes vs Respuestas (barras agrupadas)
+    if (DATOS.periodos.length) {
+        grafico('graficoSolicitudesRespuestas', {
+            type: 'bar',
+            data: {
+                labels: DATOS.periodos,
+                datasets: [
+                    { label: 'Solicitudes', data: DATOS.totalesSolicitudes, backgroundColor: '#8E44AD', borderRadius: 4 },
+                    { label: 'Respuestas',  data: DATOS.totalesRespuestas,  backgroundColor: '#3498DB', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 3. Top unidades (barras horizontales)
+    if (DATOS.unidadesNombres.length) {
+        grafico('graficoTopUnidades', {
+            type: 'bar',
+            data: {
+                labels: DATOS.unidadesNombres,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.unidadesTotales,
+                    backgroundColor: colores(DATOS.unidadesNombres.length),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 4. Periodicidad (doughnut)
+    if (DATOS.tiposPeriodicidad.length) {
+        grafico('graficoPeriodicidad', {
+            type: 'doughnut',
+            data: {
+                labels: DATOS.tiposPeriodicidad.map(t => t.charAt(0).toUpperCase() + t.slice(1)),
+                datasets: [{
+                    data: DATOS.conteosPeriodicidad,
+                    backgroundColor: colores(DATOS.tiposPeriodicidad.length),
+                    borderColor: 'white', borderWidth: 2
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    // 5. Comparativa por años (barras)
+    if (DATOS.años.length) {
+        grafico('graficoComparativaAnios', {
+            type: 'bar',
+            data: {
+                labels: DATOS.años,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.entregasPorAño,
+                    backgroundColor: '#303845', borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 6. Entregas mensuales del año seleccionado (línea)
+    if (DATOS.mesesAño.length) {
+        grafico('graficoMensualAnio', {
+            type: 'line',
+            data: {
+                labels: DATOS.mesesAño,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.totalesMesAño,
+                    borderColor: '#E67E22',
+                    backgroundColor: 'rgba(230,126,34,0.1)',
+                    borderWidth: 2, fill: true, tension: 0.4,
+                    pointRadius: 4, pointBackgroundColor: '#E67E22'
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 7. Barras apiladas por año y periodicidad (CORREGIDO)
+    const aniosApilados = Object.keys(APILADOS);
+    if (aniosApilados.length && DATOS.tiposPeriodicidad.length) {
+        const datasets = DATOS.tiposPeriodicidad.map((tipo, i) => ({
+            label: tipo.charAt(0).toUpperCase() + tipo.slice(1),
+            data: aniosApilados.map(a => APILADOS[a][i] || 0),
+            backgroundColor: PALETA[i % PALETA.length],
+            borderRadius: 2
+        }));
+
+        grafico('graficoBarrasApiladas', {
+            type: 'bar',
+            data: { labels: aniosApilados, datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    // 8. Radar por unidad
+    if (DATOS.unidadesRadar.length) {
+        grafico('graficoRadar', {
+            type: 'radar',
+            data: {
+                labels: DATOS.unidadesRadar,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.entregasRadar,
+                    borderColor: '#303845',
+                    backgroundColor: 'rgba(48,56,69,0.2)',
+                    borderWidth: 2,
+                    pointRadius: 4, pointBackgroundColor: '#303845', pointBorderColor: '#fff', pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { r: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 9. Dispersión tiempo vs cantidad
+    if (DATOS.datosDispersion.length) {
+        grafico('graficoDispersion', {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Solicitudes',
+                    data: DATOS.datosDispersion.map(d => ({ x: d.x || 0, y: d.y || 0 })),
+                    backgroundColor: '#8E44AD',
+                    borderColor: '#303845', borderWidth: 1, pointRadius: 6
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    x: { title: { display: true, text: 'Días de respuesta' }, beginAtZero: true },
+                    y: { title: { display: true, text: 'Cantidad respuestas' }, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    // 10. Mapa de calor por día de semana
+    if (DATOS.diasSemana.length) {
+        const maxCalor = Math.max(...DATOS.calorDatos, 1);
+        grafico('graficoCalor', {
+            type: 'bar',
+            data: {
+                labels: DATOS.diasSemana,
+                datasets: [{
+                    label: 'Entregas',
+                    data: DATOS.calorDatos,
+                    backgroundColor: DATOS.calorDatos.map(v => {
+                        const pct = v / maxCalor;
+                        return `rgba(48, 56, 69, ${0.2 + pct * 0.8})`;
+                    }),
+                    borderRadius: 4, borderColor: '#303845', borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 11. Visibilidad (doughnut)
+    grafico('graficoVisibilidad', {
+        type: 'doughnut',
+        data: {
+            labels: ['Públicos', 'Privados'],
+            datasets: [{
+                data: [DATOS.publicos, DATOS.privados],
+                backgroundColor: ['#2E7D32', '#C62828'],
+                borderColor: 'white', borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends "core/base.html" %}
+{% block title %}Historial de Entrega{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== ESTILOS EXCLUSIVOS DE ESTA VISTA ===== */
+
+    .resumen-card {
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+        margin-bottom: 24px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 16px;
+        border: 1px solid var(--border-light);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .resumen-item   { text-align: center; padding: 8px; }
+    .resumen-numero { font-size: 30px; font-weight: 700; color: var(--primary); letter-spacing: -1px; }
+    .resumen-etiqueta { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    /* Filtros */
+    .controls-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin-bottom: 22px;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--border-light);
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .filter-badge {
+        padding: 5px 12px;
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-family: inherit;
+        transition: all var(--transition);
+        color: var(--text);
+    }
+
+    .filter-badge:hover  { background: var(--bg-hover); border-color: #a0aec0; }
+    .filter-badge.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Timeline */
+    .timeline {
+        position: relative;
+        padding: 16px 0 16px 44px;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 18px; top: 0; bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, var(--primary), var(--border));
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-left: 44px;
+        margin-bottom: 22px;
+        animation: tlIn 0.35s ease forwards;
+        opacity: 0;
+    }
+
+    @keyframes tlIn {
+        from { opacity: 0; transform: translateX(-14px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .timeline-item:nth-child(1) { animation-delay: 0.05s; }
+    .timeline-item:nth-child(2) { animation-delay: 0.10s; }
+    .timeline-item:nth-child(3) { animation-delay: 0.15s; }
+    .timeline-item:nth-child(4) { animation-delay: 0.20s; }
+    .timeline-item:nth-child(5) { animation-delay: 0.25s; }
+
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: 10px; top: 4px;
+        width: 16px; height: 16px;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px var(--primary);
+        transition: transform var(--transition);
+    }
+
+    .timeline-item:hover::before { transform: scale(1.2); }
+
+    .timeline-item.creacion::before    { background: var(--success); box-shadow: 0 0 0 2px var(--success); }
+    .timeline-item.edicion::before     { background: var(--warning); box-shadow: 0 0 0 2px var(--warning); }
+    .timeline-item.archivo::before     { background: var(--info);    box-shadow: 0 0 0 2px var(--info);    }
+    .timeline-item.visibilidad::before { background: #7b1fa2;        box-shadow: 0 0 0 2px #7b1fa2;        }
+
+    .timeline-content {
+        background: var(--surface);
+        padding: 16px 18px;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        border-left: 4px solid var(--primary);
+        transition: box-shadow var(--transition), transform var(--transition);
+    }
+
+    .timeline-content:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+    .timeline-item.creacion .timeline-content    { border-left-color: var(--success); }
+    .timeline-item.edicion .timeline-content     { border-left-color: var(--warning); }
+    .timeline-item.archivo .timeline-content     { border-left-color: var(--info);    }
+    .timeline-item.visibilidad .timeline-content { border-left-color: #7b1fa2;        }
+
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .accion-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .accion-creacion    { background: var(--success-bg); color: var(--success); }
+    .accion-edicion     { background: var(--warning-bg); color: var(--warning); }
+    .accion-archivo     { background: var(--info-bg);    color: var(--info);    }
+    .accion-visibilidad { background: #f3e5f5;           color: #6b21a8;        }
+
+    .timeline-fecha      { color: var(--text-light); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+    .timeline-usuario    { color: var(--primary); font-weight: 600; }
+    .timeline-descripcion{ color: var(--text-secondary); line-height: 1.55; margin-top: 8px; font-size: 13px; }
+
+    /* Tabla de cambios */
+    .cambios-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 12px; }
+    .cambios-table th { padding: 7px 8px; text-align: left; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; background: var(--bg); font-size: 11px; }
+    .cambios-table td { padding: 9px 8px; border-bottom: 1px solid var(--border-light); color: var(--text-secondary); }
+    .cambios-campo    { font-weight: 600; color: var(--primary); width: 130px; }
+    .cambios-valores  { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .valor-antes      { color: var(--danger);  background: var(--danger-bg);  padding: 3px 7px; border-radius: 4px; text-decoration: line-through; font-size: 11px; }
+    .valor-flecha     { color: var(--text-light); font-weight: 600; }
+    .valor-despues    { color: var(--success); background: var(--success-bg); padding: 3px 7px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+
+    @media (max-width: 768px) {
+        .timeline { padding: 12px 0 12px 34px; }
+        .timeline::before { left: 13px; }
+        .timeline-item { padding-left: 34px; }
+        .timeline-item::before { left: 6px; }
+        .timeline-header { flex-direction: column; align-items: flex-start; }
+        .cambios-valores { flex-direction: column; align-items: flex-start; }
+        .valor-flecha { display: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1000px;margin:0 auto;">
+
+    <h1 style="color:var(--primary);font-size:22px;margin-bottom:4px;">📋 Historial de Cambios</h1>
+    <h2 style="font-size:15px;color:var(--text-muted);font-weight:500;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--border-light);">
+        {{ entrega.nombre_informe }}
+    </h2>
+
+    {% if historial %}
+
+    <!-- Resumen numérico -->
+    <div class="resumen-card">
+        <div class="resumen-item">
+            <div class="resumen-numero">{{ historial|length }}</div>
+            <div class="resumen-etiqueta">Total cambios</div>
+        </div>
+        <div class="resumen-item">
+            <div class="resumen-numero">{{ creaciones|length }}</div>
+            <div class="resumen-etiqueta">Creaciones</div>
+        </div>
+        <div class="resumen-item">
+            <div class="resumen-numero">{{ ediciones|length }}</div>
+            <div class="resumen-etiqueta">Ediciones</div>
+        </div>
+        <div class="resumen-item">
+            <div class="resumen-numero">{{ cambios_visibilidad|length }}</div>
+            <div class="resumen-etiqueta">Cambios visibilidad</div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="controls-card">
+        <span class="filter-label">🔍 Filtrar:</span>
+        <button class="filter-badge active" onclick="filtrarHistorial(event, 'todos')">
+            📋 Todos ({{ historial|length }})
+        </button>
+        {% if creaciones %}
+        <button class="filter-badge" onclick="filtrarHistorial(event, 'creacion')">✨ Creación ({{ creaciones|length }})</button>
+        {% endif %}
+        {% if ediciones %}
+        <button class="filter-badge" onclick="filtrarHistorial(event, 'edicion')">✏️ Edición ({{ ediciones|length }})</button>
+        {% endif %}
+        {% if cambios_visibilidad %}
+        <button class="filter-badge" onclick="filtrarHistorial(event, 'visibilidad')">👁️ Visibilidad ({{ cambios_visibilidad|length }})</button>
+        {% endif %}
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline" id="timeline">
+        {% for h in historial %}
+        <div class="timeline-item {{ h.accion }}" data-accion="{{ h.accion }}">
+            <div class="timeline-content">
+                <div class="timeline-header">
+                    <span class="accion-badge accion-{{ h.accion }}">{{ h.get_accion_display }}</span>
+                    <span class="timeline-fecha">{{ h.fecha|date:"d/m/Y H:i" }}</span>
+                </div>
+
+                <p style="font-size:13px;color:var(--text-secondary);margin:0;">
+                    <strong>👤 Usuario:</strong>
+                    <span class="timeline-usuario">{{ h.usuario.get_full_name|default:h.usuario.username }}</span>
+                </p>
+
+                {% if h.descripcion %}
+                <p class="timeline-descripcion">{{ h.descripcion }}</p>
+                {% endif %}
+
+                {% if h.campos_modificados %}
+                <table class="cambios-table">
+                    <thead><tr><th>Campo</th><th>Cambio</th></tr></thead>
+                    <tbody>
+                        {% for cambio in h.campos_modificados %}
+                        <tr>
+                            <td class="cambios-campo">{{ cambio.campo }}</td>
+                            <td>
+                                <div class="cambios-valores">
+                                    {% if cambio.antes %}
+                                    <span class="valor-antes">{{ cambio.antes|truncatechars:30 }}</span>
+                                    <span class="valor-flecha">→</span>
+                                    {% endif %}
+                                    <span class="valor-despues">{{ cambio.despues|truncatechars:30 }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🕳️</div>
+        <h3>No hay historial disponible</h3>
+        <p>Esta entrega no tiene cambios registrados</p>
+    </div>
+    {% endif %}
+
+    <!-- Acciones -->
+    <div class="btn-group mt-20">
+        <button onclick="window.history.back()" class="btn btn-secondary">↩️ Volver</button>
+        {% if historial %}
+        <button onclick="exportarHistorial()" class="btn btn-success">📥 Exportar</button>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+function filtrarHistorial(event, filtro) {
+    document.querySelectorAll('.timeline-item').forEach(function (item) {
+        item.style.display = (filtro === 'todos' || item.dataset.accion === filtro) ? 'block' : 'none';
+    });
+    document.querySelectorAll('.filter-badge').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+function exportarHistorial() {
+    const contenido = document.querySelector('.timeline').innerText;
+    const entrega   = '{{ entrega.nombre_informe|escapejs }}';
+    const fecha     = new Date().toLocaleDateString('es-ES');
+    const blob = new Blob([
+        `HISTORIAL DE CAMBIOS\n========================\n\n`,
+        `Entrega: ${entrega}\nFecha de exportación: ${fecha}\n\n${contenido}`
+    ], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = window.URL.createObjectURL(blob);
+    link.download = `historial-${Date.now()}.txt`;
+    link.click();
+}
+</script>
+{% endblock %}

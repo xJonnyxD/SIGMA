@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ comunicado.titulo }}{% endblock %}
+
+{% block content %}
+<div style="max-width:760px; margin:0 auto;">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+        <a href="{% url 'lista_comunicados' %}" style="color:#718096; text-decoration:none; font-size:14px;">← Comunicados</a>
+    </div>
+
+    <div style="background:#fff; border-radius:12px; border:1px solid #e2e8f0; padding:32px;">
+        <!-- Header -->
+        <div style="margin-bottom:20px;">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+                {% if comunicado.fijado %}
+                <span style="background:#ede9fe; color:#7c3aed; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">📌 Fijado</span>
+                {% endif %}
+                {% if not comunicado.esta_vigente %}
+                <span style="background:#fee2e2; color:#dc2626; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600;">Expirado</span>
+                {% endif %}
+            </div>
+            <h1 style="margin:0 0 12px; font-size:24px; font-weight:700; color:#1E2A3A;">{{ comunicado.titulo }}</h1>
+            <div style="display:flex; gap:20px; font-size:13px; color:#a0aec0; flex-wrap:wrap;">
+                <span>Publicado por <strong style="color:#4A5568;">{{ comunicado.creado_por.get_full_name|default:comunicado.creado_por.username }}</strong></span>
+                <span>{{ comunicado.fecha_creacion|date:"d \d\e F \d\e Y, H:i" }}</span>
+                {% if comunicado.fecha_expiracion %}
+                <span>Vence el {{ comunicado.fecha_expiracion|date:"d/m/Y" }}</span>
+                {% endif %}
+                <span>{{ total_lecturas }} lectura(s)</span>
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid #f1f5f9; margin:20px 0;">
+
+        <!-- Contenido -->
+        <div style="font-size:15px; line-height:1.75; color:#2d3748; white-space:pre-wrap;">{{ comunicado.contenido }}</div>
+
+        <!-- Adjunto -->
+        {% if comunicado.archivo_adjunto %}
+        <div style="margin-top:24px; padding:16px; background:#f7f8fa; border-radius:10px; border:1px solid #e2e8f0;">
+            <div style="font-size:13px; font-weight:600; color:#4A5568; margin-bottom:8px;">📎 Archivo adjunto</div>
+            <a href="{{ comunicado.archivo_adjunto.url }}" target="_blank"
+               style="display:inline-flex; align-items:center; gap:8px; background:#303845; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-size:13px; font-weight:600;">
+                Descargar archivo
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

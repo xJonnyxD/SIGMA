@@ -1,0 +1,63 @@
+{% extends "core/base.html" %}
+{% block title %}Subir Entregable{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos exclusivos de esta vista */
+    .form-container { max-width: 800px; margin: 0 auto; }
+
+    .help-text {
+        color: var(--text-muted);
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .errorlist {
+        color: var(--danger);
+        font-size: 12px;
+        margin-top: 5px;
+        list-style: none;
+        padding: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <h1 style="margin-bottom:24px;color:var(--primary);font-size:20px;">📤 {{ titulo }}</h1>
+
+        {% if not user.colaborador and not user.is_staff %}
+        <div class="alert alert-error">
+            ❌ Solo los colaboradores pueden subir entregables.
+            <br>
+            <a href="/admin/core/colaborador/" style="color:var(--danger);">Registrar colaborador</a>
+        </div>
+        {% else %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {% for field in form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                <div class="help-text">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                <ul class="errorlist">
+                    {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="btn-group mt-20">
+                <button type="submit" class="btn btn-primary">💾 Guardar entregable</button>
+                <a href="{% url 'visor_maestro' %}" class="btn btn-secondary">↩️ Cancelar</a>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

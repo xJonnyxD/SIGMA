@@ -1,0 +1,41 @@
+"""
+SIGMA — Vista del log de auditoría global.
+Solo accesible para super admin.
+"""
+
+from django.core.paginator import Paginator
+from django.shortcuts import render
+
+from .decorators import super_admin_required
+from .models import RegistroAuditoria
+
+
+@super_admin_required
+def lista_auditoria(request):
+    """Log completo de acciones del sistema con filtros."""
+    registros = RegistroAuditoria.objects.select_related('usuario').order_by('-fecha')
+
+    # Filtros
+    usuario_q = request.GET.get('usuario', '').strip()
+    accion_q = request.GET.get('accion', '')
+    modulo_q = request.GET.get('modulo', '')
+
+    if usuario_q:
+        registros = registros.filter(usuario__username__icontains=usuario_q)
+    if accion_q:
+        registros = registros.filter(accion=accion_q)
+    if modulo_q:
+        registros = registros.filter(modulo=modulo_q)
+
+    paginator = Paginator(registros, 50)
+    page = paginator.get_page(request.GET.get('page', 1))
+
+    return render(request, 'core/auditoria/lista.html', {
+        'page': page,
+        'total': registros.count(),
+        'acciones': RegistroAuditoria.ACCIONES,
+        'modulos': RegistroAuditoria.MODULOS,
+        'filtro_usuario': usuario_q,
+        'filtro_accion': accion_q,
+        'filtro_modulo': modulo_q,
+    })

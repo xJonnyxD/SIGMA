@@ -1,0 +1,311 @@
+{% extends 'core/base.html' %}
+{% load sigma_filters %}
+{% block title %}{% if editando %}Editar{% else %}Nuevo{% endif %} Vaciado{% endblock %}
+
+{% block extra_css %}
+<style>
+.campo-item {
+    background: var(--bg-card, #fff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+}
+.campo-item .campo-handle { cursor: grab; color: #a0aec0; margin-right: 8px; }
+.campo-item .campo-remove {
+    position: absolute; top: 12px; right: 12px;
+    background: none; border: none; color: #e53e3e; cursor: pointer; font-size: 18px;
+}
+.campo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opciones-container { margin-top: 8px; }
+.opcion-item { display: flex; gap: 8px; margin-bottom: 6px; }
+.opcion-item input { flex: 1; }
+#campos-lista { min-height: 60px; }
+.tipo-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; background: #ebf4ff; color: #2b6cb0;
+}
+.unidades-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px; max-height: 300px; overflow-y: auto;
+    padding: 12px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px;
+}
+.unidad-check { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.unidad-check input[type=checkbox] { width: 16px; height: 16px; }
+.seccion-form { background: var(--bg-surface, #f7fafc); border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{% if editando %}Editar Vaciado{% else %}Nuevo Vaciado de Información{% endif %}</h1>
+        <p class="subtitle">Define el formulario que completarán los colaboradores</p>
+    </div>
+    <a href="{% url 'lista_vaciados' %}" class="btn btn-secondary">← Volver</a>
+</div>
+
+{% if editando and tiene_respuestas_enviadas %}
+<div class="alert alert-warning">
+    ⚠️ Este vaciado ya tiene respuestas enviadas. Solo puedes modificar los metadatos, no los campos.
+</div>
+{% endif %}
+
+<form method="post" id="form-vaciado">
+    {% csrf_token %}
+    <input type="hidden" name="campos_json" id="campos_json">
+
+    <!-- 1. Información general -->
+    <div class="seccion-form">
+        <h3 style="margin-bottom:18px">1. Información general</h3>
+        <div class="form-row">
+            <div class="form-group" style="grid-column: span 2">
+                <label class="form-label required">Título del vaciado</label>
+                <input type="text" name="titulo" class="form-control" required
+                    value="{{ plantilla.titulo|default:'' }}"
+                    placeholder="Ej: Reporte mensual de actividades — Junio 2025">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group" style="grid-column: span 2">
+                <label class="form-label">Descripción</label>
+                <textarea name="descripcion" class="form-control" rows="2"
+                    placeholder="Descripción breve del propósito de este formulario">{{ plantilla.descripcion|default:'' }}</textarea>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group" style="grid-column: span 2">
+                <label class="form-label">Instrucciones para el colaborador</label>
+                <textarea name="instrucciones" class="form-control" rows="3"
+                    placeholder="Indica cómo y qué deben completar los colaboradores">{{ plantilla.instrucciones|default:'' }}</textarea>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Fecha límite de respuesta</label>
+                <input type="date" name="fecha_limite" class="form-control"
+                    value="{{ plantilla.fecha_limite|date:'Y-m-d'|default:'' }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Opciones</label>
+                <div style="padding-top:8px">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="permite_borrador" value="1"
+                            {% if not plantilla or plantilla.permite_borrador %}checked{% endif %}>
+                        Permite guardar como borrador
+                    </label>
+                    <label class="checkbox-label" style="margin-top:6px">
+                        <input type="checkbox" name="activo" value="1"
+                            {% if not plantilla or plantilla.activo %}checked{% endif %}>
+                        Activo (visible para colaboradores)
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Unidades destinatarias -->
+    <div class="seccion-form">
+        <h3 style="margin-bottom:18px">2. Unidades destinatarias</h3>
+        <div class="form-group">
+            <label class="checkbox-label" style="font-size:15px; margin-bottom:12px">
+                <input type="checkbox" name="dirigido_a_todas" value="1" id="chk-todas"
+                    {% if not plantilla or plantilla.dirigido_a_todas %}checked{% endif %}>
+                Dirigido a <strong>todas</strong> las unidades
+            </label>
+        </div>
+        <div id="unidades-selector" style="{% if not plantilla or plantilla.dirigido_a_todas %}display:none{% endif %}">
+            <label class="form-label">Selecciona las unidades específicas:</label>
+            <div class="unidades-grid">
+                {% for unidad in unidades %}
+                <label class="unidad-check">
+                    <input type="checkbox" name="unidades_especificas" value="{{ unidad.pk }}"
+                        {% if unidad.pk in unidades_asignadas %}checked{% endif %}>
+                    <span>
+                        {% if unidad.nivel > 0 %}
+                            <span style="color:#a0aec0; font-size:11px">{% for i in unidad.nivel|get_range %}— {% endfor %}</span>
+                        {% endif %}
+                        {{ unidad.nombre }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Campos del formulario -->
+    <div class="seccion-form">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px">
+            <h3>3. Campos del formulario</h3>
+            <div style="display:flex; gap:8px">
+                <select id="tipo-nuevo-campo" class="form-control" style="width:auto">
+                    <option value="texto">Texto corto</option>
+                    <option value="texto_largo">Texto largo</option>
+                    <option value="numero">Número</option>
+                    <option value="fecha">Fecha</option>
+                    <option value="seleccion">Selección única</option>
+                    <option value="seleccion_multiple">Selección múltiple</option>
+                    <option value="si_no">Sí / No</option>
+                    <option value="archivo">Archivo adjunto</option>
+                </select>
+                <button type="button" id="btn-agregar-campo" class="btn btn-secondary">
+                    + Agregar campo
+                </button>
+            </div>
+        </div>
+
+        {% if editando and tiene_respuestas_enviadas %}
+        <div class="alert alert-info">Los campos no se pueden modificar porque ya existen respuestas enviadas.</div>
+        {% endif %}
+
+        <div id="campos-lista">
+            <!-- Los campos se renderizan aquí vía JS -->
+        </div>
+        <p id="sin-campos" class="text-muted" style="text-align:center; padding:20px 0">
+            Aún no hay campos. Agrega al menos uno usando el botón de arriba.
+        </p>
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:24px">
+        <a href="{% url 'lista_vaciados' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            {% if editando %}Guardar cambios{% else %}Crear vaciado{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Estado de campos ────────────────────────────────────────────────────────
+let campos = {% if campos_json %}{{ campos_json|safe }}{% else %}[]{% endif %};
+const readOnly = {{ tiene_respuestas_enviadas|yesno:"true,false" }};
+
+const TIPO_LABELS = {
+    texto: 'Texto corto', texto_largo: 'Texto largo', numero: 'Número',
+    fecha: 'Fecha', seleccion: 'Selección única',
+    seleccion_multiple: 'Selección múltiple', si_no: 'Sí / No',
+    archivo: 'Archivo adjunto',
+};
+
+function renderCampos() {
+    const lista = document.getElementById('campos-lista');
+    const sinCampos = document.getElementById('sin-campos');
+    lista.innerHTML = '';
+    sinCampos.style.display = campos.length ? 'none' : 'block';
+
+    campos.forEach((campo, idx) => {
+        const div = document.createElement('div');
+        div.className = 'campo-item';
+        div.dataset.idx = idx;
+
+        const tieneOpciones = campo.tipo === 'seleccion' || campo.tipo === 'seleccion_multiple';
+
+        div.innerHTML = `
+            <span class="campo-handle">⠿</span>
+            <span class="tipo-badge">${TIPO_LABELS[campo.tipo] || campo.tipo}</span>
+            ${!readOnly ? `<button type="button" class="campo-remove" onclick="eliminarCampo(${idx})">✕</button>` : ''}
+            <div class="campo-row" style="margin-top:12px">
+                <div class="form-group">
+                    <label class="form-label required">Etiqueta / Pregunta</label>
+                    <input type="text" class="form-control campo-etiqueta" value="${escapeHtml(campo.etiqueta || '')}"
+                        placeholder="Escribe la pregunta" ${readOnly ? 'disabled' : ''}
+                        onchange="actualizarCampo(${idx}, 'etiqueta', this.value)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Texto de ayuda</label>
+                    <input type="text" class="form-control" value="${escapeHtml(campo.texto_ayuda || '')}"
+                        placeholder="Opcional: pista o ejemplo" ${readOnly ? 'disabled' : ''}
+                        onchange="actualizarCampo(${idx}, 'texto_ayuda', this.value)">
+                </div>
+            </div>
+            <div>
+                <label class="checkbox-label">
+                    <input type="checkbox" ${campo.requerido ? 'checked' : ''} ${readOnly ? 'disabled' : ''}
+                        onchange="actualizarCampo(${idx}, 'requerido', this.checked)">
+                    Campo obligatorio
+                </label>
+            </div>
+            ${tieneOpciones && !readOnly ? renderOpciones(idx, campo.opciones || []) : ''}
+        `;
+        lista.appendChild(div);
+    });
+}
+
+function renderOpciones(idx, opciones) {
+    const items = opciones.map((op, i) => `
+        <div class="opcion-item">
+            <input type="text" class="form-control" value="${escapeHtml(op)}"
+                placeholder="Opción ${i + 1}"
+                onchange="actualizarOpcion(${idx}, ${i}, this.value)">
+            <button type="button" class="btn btn-sm" onclick="eliminarOpcion(${idx}, ${i})">✕</button>
+        </div>
+    `).join('');
+
+    return `
+        <div class="opciones-container">
+            <label class="form-label">Opciones:</label>
+            <div id="opciones-${idx}">${items}</div>
+            <button type="button" class="btn btn-sm btn-secondary" style="margin-top:6px"
+                onclick="agregarOpcion(${idx})">+ Opción</button>
+        </div>
+    `;
+}
+
+function actualizarCampo(idx, campo, valor) {
+    campos[idx][campo] = valor;
+}
+
+function actualizarOpcion(idx, opIdx, valor) {
+    if (!campos[idx].opciones) campos[idx].opciones = [];
+    campos[idx].opciones[opIdx] = valor;
+}
+
+function agregarOpcion(idx) {
+    if (!campos[idx].opciones) campos[idx].opciones = [];
+    campos[idx].opciones.push('');
+    renderCampos();
+}
+
+function eliminarOpcion(idx, opIdx) {
+    campos[idx].opciones.splice(opIdx, 1);
+    renderCampos();
+}
+
+function eliminarCampo(idx) {
+    campos.splice(idx, 1);
+    renderCampos();
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Agregar campo
+document.getElementById('btn-agregar-campo').addEventListener('click', function() {
+    if (readOnly) return;
+    const tipo = document.getElementById('tipo-nuevo-campo').value;
+    campos.push({ etiqueta: '', tipo, requerido: false, opciones: [], texto_ayuda: '', orden: campos.length });
+    renderCampos();
+});
+
+// Toggle unidades específicas
+document.getElementById('chk-todas').addEventListener('change', function() {
+    document.getElementById('unidades-selector').style.display = this.checked ? 'none' : 'block';
+});
+
+// Serializar campos al enviar
+document.getElementById('form-vaciado').addEventListener('submit', function() {
+    // Leer valores actuales de los inputs antes de serializar
+    document.querySelectorAll('.campo-item').forEach((div, idx) => {
+        const etiquetaInput = div.querySelector('.campo-etiqueta');
+        if (etiquetaInput) campos[idx].etiqueta = etiquetaInput.value;
+    });
+    document.getElementById('campos_json').value = JSON.stringify(campos);
+});
+
+// Inicializar
+renderCampos();
+</script>
+{% endblock %}

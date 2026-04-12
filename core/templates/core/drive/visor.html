@@ -1,0 +1,945 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ doc.titulo }} — Visor{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Wrapper ── */
+.viewer-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 148px);
+    min-height: 520px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+}
+
+/* ── Barra superior ── */
+.viewer-bar {
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-height: 52px;
+}
+.viewer-bar-back {
+    color: rgba(255,255,255,0.75);
+    font-size: 18px;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: color 0.15s;
+    line-height: 1;
+}
+.viewer-bar-back:hover { color: #fff; }
+.viewer-bar-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.ver-select {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+.ver-select select {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    cursor: pointer;
+}
+.ver-select select option { background: #303845; }
+.vbar-btn {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.vbar-btn:hover  { background: rgba(255,255,255,0.22); }
+.vbar-btn.green  { background: #10b981; border-color: #059669; }
+.vbar-btn.green:hover { background: #059669; }
+.vbar-btn.blue   { background: #0078d4; border-color: #005fa3; }
+.vbar-btn.blue:hover  { background: #005fa3; }
+
+/* ── Cuerpo ── */
+.viewer-body {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    background: #404040;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── PDF ── */
+.pdf-embed { width: 100%; height: 100%; border: none; display: block; }
+
+/* ── Imagen ── */
+.img-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    background:
+        linear-gradient(45deg,#333 25%,transparent 25%),
+        linear-gradient(-45deg,#333 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,#333 75%),
+        linear-gradient(-45deg,transparent 75%,#333 75%);
+    background-size: 20px 20px;
+    background-position: 0 0,0 10px,10px -10px,-10px 0;
+    background-color: #2a2a2a;
+}
+.img-viewer {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    cursor: zoom-in;
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+.img-viewer.zoomed {
+    max-width: none; max-height: none;
+    cursor: zoom-out; transform: scale(2.2);
+}
+
+/* ── Video / Audio ── */
+.video-player { max-width: 100%; max-height: 100%; border-radius: 6px; }
+.audio-container { text-align:center; padding:40px 24px; color:rgba(255,255,255,0.85); }
+.audio-icon { font-size:80px; margin-bottom:16px; }
+.audio-player { width:380px; max-width:90vw; display:block; margin:0 auto; }
+
+/* ── Office Online (iframe) ── */
+.office-iframe { width:100%; height:100%; border:none; background:#fff; }
+
+/* ── Loading spinner ── */
+.doc-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    height: 100%;
+    color: rgba(255,255,255,0.7);
+    font-size: 14px;
+}
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Visor DOCX (mammoth.js) ── */
+.docx-viewer {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background: #f5f5f5;
+    display: flex;
+    flex-direction: column;
+}
+.docx-paper {
+    background: #fff;
+    max-width: 850px;
+    width: 100%;
+    margin: 24px auto;
+    padding: 56px 72px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.12);
+    box-sizing: border-box;
+    min-height: 400px;
+    font-family: 'Calibri', 'Georgia', serif;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #1a1a1a;
+}
+/* Estilos dentro del doc Word */
+.docx-paper h1 { font-size: 26px; font-weight: 700; margin: 0 0 16px; color: #1a1a1a; }
+.docx-paper h2 { font-size: 21px; font-weight: 700; margin: 24px 0 12px; }
+.docx-paper h3 { font-size: 18px; font-weight: 600; margin: 20px 0 8px; }
+.docx-paper h4, .docx-paper h5, .docx-paper h6 { font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
+.docx-paper p  { margin: 0 0 12px; }
+.docx-paper table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+.docx-paper td, .docx-paper th {
+    border: 1px solid #d0d0d0;
+    padding: 6px 10px;
+    text-align: left;
+    font-size: 14px;
+}
+.docx-paper th { background: #f0f0f0; font-weight: 700; }
+.docx-paper ul, .docx-paper ol { padding-left: 24px; margin: 0 0 12px; }
+.docx-paper li  { margin-bottom: 4px; }
+.docx-paper img { max-width: 100%; height: auto; }
+.docx-paper a   { color: #1d4ed8; }
+.docx-paper strong, .docx-paper b { font-weight: 700; }
+.docx-paper em, .docx-paper i     { font-style: italic; }
+.docx-paper blockquote {
+    border-left: 3px solid #d0d0d0;
+    margin: 12px 0;
+    padding: 4px 16px;
+    color: #555;
+}
+@media (max-width: 900px) {
+    .docx-paper { padding: 32px 24px; margin: 12px; }
+}
+
+/* ── Visor XLSX / CSV (SheetJS) ── */
+.xlsx-viewer {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #1e1e1e;
+    overflow: hidden;
+}
+.sheet-tabs {
+    display: flex;
+    align-items: center;
+    background: #252526;
+    border-bottom: 1px solid #444;
+    overflow-x: auto;
+    flex-shrink: 0;
+    padding: 0 8px;
+}
+.sheet-tab {
+    padding: 8px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #aaa;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    font-family: inherit;
+}
+.sheet-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.sheet-tab.active { color: #fff; border-bottom-color: #10b981; background: rgba(255,255,255,0.08); }
+.xlsx-scroll {
+    flex: 1;
+    overflow: auto;
+    background: #fff;
+}
+.xlsx-scroll table {
+    border-collapse: collapse;
+    font-size: 13px;
+    font-family: 'Calibri', Arial, sans-serif;
+    white-space: nowrap;
+    min-width: 100%;
+    color: #1a1a1a;
+}
+.xlsx-scroll td, .xlsx-scroll th {
+    border: 1px solid #d0d0d0;
+    padding: 5px 12px;
+    min-width: 80px;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    color: #1a1a1a;
+    background: #fff;
+}
+.xlsx-scroll tbody tr:nth-child(even) td { background: #f7f9fb; }
+.xlsx-scroll tbody tr:hover td { background: #edf2f7; }
+.xlsx-scroll thead th {
+    background: #303845;
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-transform: none;
+    letter-spacing: 0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 12px;
+    border-color: #252f3a;
+}
+
+/* ── PowerPoint / sin visor ── */
+.office-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 24px;
+    gap: 14px;
+    max-width: 560px;
+    color: rgba(255,255,255,0.8);
+}
+.office-fallback-icon { font-size: 72px; line-height: 1; }
+.office-fallback h3 { font-size: 20px; font-weight: 700; color: #fff; margin: 0; }
+.office-fallback p  { font-size: 14px; line-height: 1.7; margin: 0; opacity: 0.75; }
+.office-cfg-box {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 12px;
+    font-family: Consolas, monospace;
+    color: #86efac;
+    text-align: left;
+    width: 100%;
+    max-width: 440px;
+    box-sizing: border-box;
+    line-height: 1.9;
+}
+.office-btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ── Texto / código ── */
+.text-container {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background: #1e1e1e;
+    display: flex;
+    flex-direction: column;
+}
+.text-toolbar {
+    position: sticky;
+    top: 0;
+    background: #2d2d2d;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #444;
+    z-index: 1;
+    flex-shrink: 0;
+}
+.text-toolbar span { font-size: 12px; color: #aaa; font-family: Consolas, monospace; }
+.text-copy-btn {
+    font-size: 11px; padding: 3px 10px; border-radius: 4px;
+    border: 1px solid #555; background: #3a3a3a; color: #ccc;
+    cursor: pointer; transition: all 0.15s;
+}
+.text-copy-btn:hover { background: #555; color: #fff; }
+#codeContent {
+    display: block;
+    padding: 20px 24px;
+    margin: 0;
+    font-size: 13px;
+    font-family: Consolas, 'Courier New', monospace;
+    white-space: pre;
+    color: #d4d4d4;
+    line-height: 1.65;
+    tab-size: 4;
+    overflow-x: auto;
+}
+
+/* ── Sin visor ── */
+.no-viewer {
+    text-align: center;
+    padding: 56px 32px;
+    color: rgba(255,255,255,0.75);
+    max-width: 480px;
+}
+.no-viewer-icon { font-size: 72px; margin-bottom: 20px; }
+.no-viewer h3 { font-size: 20px; color: #fff; margin: 0 0 12px; }
+.no-viewer p  { font-size: 14px; line-height: 1.7; opacity: 0.75; margin: 0 0 24px; }
+
+/* ── Barra de estado ── */
+.viewer-statusbar {
+    background: #2a2a2a;
+    color: rgba(255,255,255,0.5);
+    padding: 5px 16px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    border-top: 1px solid #444;
+    flex-wrap: wrap;
+}
+
+/* ── Doc warning (mammoth messages) ── */
+.doc-warning {
+    background: #fffbeb;
+    border-bottom: 1px solid #fde68a;
+    padding: 8px 24px;
+    font-size: 12px;
+    color: #92400e;
+    flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<div style="margin-bottom:12px; font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <a href="{% url 'drive_home' %}" style="color:var(--text-muted); text-decoration:none;">📂 Drive</a>
+    <span>›</span>
+    {% if doc.carpeta %}
+    <a href="{% url 'drive_home' %}?carpeta={{ doc.carpeta.pk }}" style="color:var(--text-muted); text-decoration:none;">{{ doc.carpeta.icono }} {{ doc.carpeta.nombre }}</a>
+    <span>›</span>
+    {% endif %}
+    <a href="{% url 'drive_documento' pk=doc.pk %}" style="color:var(--text-muted); text-decoration:none;">{{ doc.titulo|truncatechars:35 }}</a>
+    <span>›</span>
+    <span style="color:var(--text-primary); font-weight:600;">Visor</span>
+</div>
+
+<div class="viewer-wrapper">
+
+    <!-- ── Barra de herramientas ── -->
+    <div class="viewer-bar">
+        <a href="{% url 'drive_documento' pk=doc.pk %}" class="viewer-bar-back" title="Volver">←</a>
+        <span class="viewer-bar-title">{{ version.icono_tipo }} {{ doc.titulo }}</span>
+
+        {% if versiones|length > 1 %}
+        <div class="ver-select">
+            <span>Versión:</span>
+            <select onchange="cambiarVersion(this.value)">
+                {% for v in versiones %}
+                <option value="{{ v.pk }}" {% if v.pk == version.pk %}selected{% endif %}>
+                    v{{ v.numero_version }}{% if forloop.first %} — actual{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% else %}
+        <span style="font-size:11px; opacity:0.6;">v{{ version.numero_version }} · {{ version.tamaño_legible }}</span>
+        {% endif %}
+
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+            {% if puede_editar and office_editor_url %}
+            <a href="{{ office_editor_url }}" target="_blank" rel="noopener" class="vbar-btn blue">✏️ Editar Office Online</a>
+            {% endif %}
+            {% if puede_editar and version.es_texto %}
+            <a href="{% url 'editar_texto_drive' pk=version.pk %}" class="vbar-btn green">✏️ Editar texto</a>
+            {% endif %}
+            <a href="{% url 'descargar_version' pk=version.pk %}" class="vbar-btn">⬇️ Descargar</a>
+        </div>
+    </div>
+
+    <!-- ── Área de visualización ── -->
+    <div class="viewer-body" id="viewerBody">
+
+        {% if version.es_pdf %}
+        {# ── PDF nativo ── #}
+        <embed class="pdf-embed" src="{{ inline_url }}" type="application/pdf" title="{{ doc.titulo }}">
+
+        {% elif version.es_imagen %}
+        {# ── Imagen con zoom ── #}
+        <div class="img-container" id="imgContainer">
+            <img src="{{ inline_url }}" class="img-viewer" id="imgViewer"
+                 alt="{{ doc.titulo }}" onclick="toggleZoom(this)">
+        </div>
+
+        {% elif version.es_video %}
+        {# ── Video HTML5 ── #}
+        <video class="video-player" controls preload="metadata">
+            <source src="{{ inline_url }}" type="{{ version.tipo_mime|default:'video/mp4' }}">
+        </video>
+
+        {% elif version.es_audio %}
+        {# ── Audio HTML5 ── #}
+        <div class="audio-container">
+            <div class="audio-icon">🎵</div>
+            <p style="font-size:17px; font-weight:700; color:#fff; margin:0 0 20px;">{{ version.nombre_archivo }}</p>
+            <audio controls preload="auto" class="audio-player">
+                <source src="{{ inline_url }}" type="{{ version.tipo_mime|default:'audio/mpeg' }}">
+            </audio>
+            <p style="margin-top:14px; font-size:12px; opacity:0.5;">{{ version.tamaño_legible }}</p>
+        </div>
+
+        {% elif version.es_office %}
+        {# ── Office: prioridad 1) OnlyOffice, 2) Office Online, 3) JS local ── #}
+        {% if onlyoffice_url %}
+            {# ── OnlyOffice Document Server ── #}
+            <div id="onlyoffice-editor" style="width:100%;height:100%;"></div>
+        {% elif office_viewer_url %}
+            <iframe class="office-iframe" src="{{ office_viewer_url }}"
+                    allow="fullscreen" title="{{ doc.titulo }}"></iframe>
+        {% elif version.es_docx %}
+            {# ── Word → mammoth.js (local, sin URL pública) ── #}
+            <div class="docx-viewer" id="docxViewer">
+                <div class="doc-loading" id="docLoading">
+                    <div class="loading-spinner"></div>
+                    <p>Renderizando documento Word…</p>
+                </div>
+                <div id="docxWarning" class="doc-warning" style="display:none;"></div>
+                <div class="docx-paper" id="docxContent" style="display:none;"></div>
+            </div>
+        {% elif version.es_xlsx %}
+            {# ── Excel/CSV → SheetJS (local, sin URL pública) ── #}
+            <div class="xlsx-viewer" id="xlsxViewer">
+                <div class="doc-loading" id="docLoading" style="background:#1e1e1e;">
+                    <div class="loading-spinner"></div>
+                    <p>Cargando hoja de cálculo…</p>
+                </div>
+                <div class="sheet-tabs" id="sheetTabs" style="display:none;"></div>
+                <div class="xlsx-scroll" id="xlsxContent" style="display:none;"></div>
+            </div>
+        {% elif version.es_pptx %}
+            {# ── PowerPoint: sin visor JS confiable, mostrar instrucciones ── #}
+            <div class="office-fallback">
+                <div class="office-fallback-icon">📙</div>
+                <h3>Presentación PowerPoint</h3>
+                <p>
+                    Para ver y editar presentaciones, configura OnlyOffice en tu <code>.env</code>:
+                </p>
+                <div class="office-cfg-box">ONLYOFFICE_URL=http://localhost:8080<br>ONLYOFFICE_JWT_SECRET=sigma_onlyoffice_2026<br>ONLYOFFICE_CALLBACK_URL=http://host.docker.internal:8000</div>
+                <p style="font-size:12px;">
+                    Luego ejecuta:<br>
+                    <code style="color:#86efac;">docker compose -f docker-compose.onlyoffice.yml up -d</code>
+                </p>
+                <div class="office-btn-row">
+                    <a href="{% url 'descargar_version' pk=version.pk %}" class="vbar-btn" style="font-size:13px; padding:10px 18px;">⬇️ Descargar presentación</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="no-viewer">
+                <div class="no-viewer-icon">{{ version.icono_tipo }}</div>
+                <h3>Formato no soportado</h3>
+                <p>Este archivo de Office no puede visualizarse en el navegador.</p>
+                <a href="{% url 'descargar_version' pk=version.pk %}" class="vbar-btn" style="font-size:13px; padding:10px 18px;">⬇️ Descargar</a>
+            </div>
+        {% endif %}
+
+        {% elif version.es_texto %}
+        {# ── Texto / código con highlight.js ── #}
+        <div class="text-container">
+            <div class="text-toolbar">
+                <span>{{ version.nombre_archivo }}</span>
+                <button class="text-copy-btn" onclick="copiarTexto()">📋 Copiar</button>
+            </div>
+            <pre id="codeContent">Cargando…</pre>
+        </div>
+
+        {% else %}
+        {# ── Formato no soportado ── #}
+        <div class="no-viewer">
+            <div class="no-viewer-icon">{{ version.icono_tipo }}</div>
+            <h3>Vista previa no disponible</h3>
+            <p>Este tipo de archivo no puede mostrarse en el navegador. Descárgalo para abrirlo.</p>
+            <a href="{% url 'descargar_version' pk=version.pk %}" class="vbar-btn" style="font-size:13px; padding:10px 18px;">⬇️ Descargar archivo</a>
+            <p style="margin-top:12px; font-size:12px; opacity:0.5;">{{ version.nombre_archivo }} · {{ version.tamaño_legible }}</p>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ── Barra de estado ── -->
+    <div class="viewer-statusbar">
+        <span>{{ version.nombre_archivo }}</span>
+        <span>{{ version.tamaño_legible }}</span>
+        <span>v{{ version.numero_version }} / {{ versiones|length }}</span>
+        <span>{{ version.fecha_creacion|date:"d/m/Y H:i" }}</span>
+        {% if version.tipo_mime %}<span>{{ version.tipo_mime }}</span>{% endif %}
+        <span id="xlsxRowCount"></span>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Cambiar versión ──────────────────────────────────────────────────────────
+function cambiarVersion(pk) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('version', pk);
+    window.location.href = url.toString();
+}
+
+// ── Zoom de imagen ───────────────────────────────────────────────────────────
+function toggleZoom(img) {
+    img.classList.toggle('zoomed');
+    if (img.classList.contains('zoomed')) {
+        const c = document.getElementById('imgContainer');
+        setTimeout(() => c.scrollTo({
+            top: (c.scrollHeight - c.clientHeight) / 2, behavior: 'smooth'
+        }), 50);
+    }
+}
+
+// ── Copiar texto ─────────────────────────────────────────────────────────────
+function copiarTexto() {
+    const text = document.getElementById('codeContent')?.textContent || '';
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.text-copy-btn');
+        const orig = btn.textContent;
+        btn.textContent = '✅ Copiado';
+        btn.style.cssText = 'background:#10b981;color:#fff;border-color:#10b981';
+        setTimeout(() => { btn.textContent = orig; btn.style.cssText = ''; }, 2000);
+    });
+}
+
+// ── Fullscreen con tecla F ────────────────────────────────────────────────────
+document.addEventListener('keydown', function(e) {
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) {
+        const body = document.getElementById('viewerBody');
+        if (body && document.fullscreenEnabled) {
+            if (!document.fullscreenElement) body.requestFullscreen();
+            else document.exitFullscreen();
+        }
+    }
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── ONLYOFFICE DOCUMENT SERVER ──────────────────────────────────────────────
+// ════════════════════════════════════════════════════════════════════════════
+{% if onlyoffice_url %}
+(function () {
+    'use strict';
+    var OO_URL     = '{{ onlyoffice_url }}';
+    var CONFIG_URL = '{% url "onlyoffice_config" pk=doc.pk %}?version={{ version.pk }}';
+    var editorEl   = document.getElementById('onlyoffice-editor');
+
+    if (!editorEl) return;
+
+    function showError(msg) {
+        editorEl.innerHTML =
+            '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:rgba(255,255,255,0.7);text-align:center;padding:40px;">' +
+            '<div style="font-size:48px;margin-bottom:16px;">⚠️</div>' +
+            '<p style="font-size:15px;max-width:480px;">' + msg + '</p>' +
+            '<a href="{% url "descargar_version" pk=version.pk %}" class="vbar-btn" style="margin-top:16px;font-size:13px;padding:10px 18px;">⬇️ Descargar archivo</a>' +
+            '</div>';
+    }
+
+    function initEditor(config) {
+        try {
+            new DocsAPI.DocEditor('onlyoffice-editor', config);
+        } catch (e) {
+            showError('Error al inicializar el editor: ' + e.message);
+        }
+    }
+
+    /* Cargar SDK de OnlyOffice y luego obtener config */
+    var script = document.createElement('script');
+    script.src = OO_URL + '/web-apps/apps/api/documents/api.js';
+    script.onload = function () {
+        fetch(CONFIG_URL, { credentials: 'same-origin' })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (config) {
+                if (config.error) {
+                    showError(config.error);
+                    return;
+                }
+                initEditor(config);
+            })
+            .catch(function (e) {
+                showError('No se pudo cargar la configuración: ' + e.message);
+            });
+    };
+    script.onerror = function () {
+        showError(
+            'No se pudo conectar con OnlyOffice Document Server en:<br>' +
+            '<code style="color:#86efac;">' + OO_URL + '</code><br><br>' +
+            'Asegúrate de que esté corriendo:<br>' +
+            '<code style="color:#86efac;">docker compose -f docker-compose.onlyoffice.yml up -d</code>'
+        );
+    };
+    document.head.appendChild(script);
+})();
+{% endif %}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── MAMMOTH.JS — Visor de Word (.docx) ──────────────────────────────────────
+// ════════════════════════════════════════════════════════════════════════════
+{% if version.es_docx and not office_viewer_url and not onlyoffice_url %}
+(function () {
+    'use strict';
+    const INLINE_URL = '{{ inline_url }}';
+    const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+
+    function showError(msg) {
+        const el = document.getElementById('docLoading');
+        if (el) el.innerHTML =
+            '<div style="text-align:center;color:rgba(255,255,255,0.6);">' +
+            '<div style="font-size:40px;margin-bottom:12px;">⚠️</div>' +
+            '<p style="font-size:14px;">' + msg + '</p>' +
+            '<a href="{{ inline_url }}" download class="vbar-btn" style="margin-top:12px;display:inline-flex;">⬇️ Descargar</a>' +
+            '</div>';
+    }
+
+    function renderDocx(buffer) {
+        mammoth.convertToHtml(
+            { arrayBuffer: buffer },
+            {
+                styleMap: [
+                    "p[style-name='Heading 1'] => h1:fresh",
+                    "p[style-name='Heading 2'] => h2:fresh",
+                    "p[style-name='Heading 3'] => h3:fresh",
+                    "p[style-name='Heading 4'] => h4:fresh",
+                ]
+            }
+        ).then(function (result) {
+            // Ocultar loader
+            const loader  = document.getElementById('docLoading');
+            const content = document.getElementById('docxContent');
+            const warning = document.getElementById('docxWarning');
+            if (loader)  loader.style.display  = 'none';
+            if (content) {
+                content.innerHTML    = result.value || '<p style="color:#aaa;font-style:italic;">El documento está vacío.</p>';
+                content.style.display = 'block';
+            }
+            // Mostrar advertencias de conversión (opcional)
+            if (result.messages && result.messages.length && warning) {
+                const warns = result.messages.filter(m => m.type === 'warning');
+                if (warns.length) {
+                    warning.textContent = '⚠️ ' + warns.length + ' elemento(s) no pudieron convertirse completamente.';
+                    warning.style.display = 'block';
+                }
+            }
+        }).catch(function (err) {
+            showError('Error al procesar el documento: ' + err.message);
+        });
+    }
+
+    function loadAndRender() {
+        fetch(INLINE_URL)
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.arrayBuffer();
+            })
+            .then(renderDocx)
+            .catch(function (err) {
+                showError('No se pudo cargar el archivo: ' + err.message);
+            });
+    }
+
+    // Cargar mammoth.js desde CDN
+    const s = document.createElement('script');
+    s.src = CDN;
+    s.onload = loadAndRender;
+    s.onerror = function () {
+        showError('No se pudo cargar la librería mammoth.js (sin conexión a internet).<br>Descarga el archivo para verlo.');
+    };
+    document.head.appendChild(s);
+})();
+{% endif %}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── SHEETJS — Visor de Excel / CSV ──────────────────────────────────────────
+// ════════════════════════════════════════════════════════════════════════════
+{% if version.es_xlsx and not office_viewer_url and not onlyoffice_url %}
+(function () {
+    'use strict';
+    const INLINE_URL = '{{ inline_url }}';
+    const IS_CSV     = '{{ version.nombre_archivo|lower }}'.endsWith('.csv');
+    const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+
+    let workbook = null;
+
+    function showError(msg) {
+        const el = document.getElementById('docLoading');
+        if (el) el.innerHTML =
+            '<div style="text-align:center;color:rgba(255,255,255,0.6);">' +
+            '<div style="font-size:40px;margin-bottom:12px;">⚠️</div>' +
+            '<p>' + msg + '</p>' +
+            '<a href="{{ inline_url }}" download class="vbar-btn" style="margin-top:12px;display:inline-flex;">⬇️ Descargar</a>' +
+            '</div>';
+    }
+
+    function escHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function renderSheet(sheetName) {
+        if (!workbook) return;
+        const ws = workbook.Sheets[sheetName];
+        if (!ws) return;
+
+        /* Convertir a array de arrays (header:1 = sin claves, raw data) */
+        var data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+
+        var content = document.getElementById('xlsxContent');
+        if (!content) return;
+
+        if (!data || data.length === 0) {
+            content.innerHTML = '<p style="text-align:center;padding:60px 24px;color:#888;font-size:14px;">📄 La hoja <strong>' + escHtml(sheetName) + '</strong> está vacía.</p>';
+            updateActiveTabs(sheetName);
+            return;
+        }
+
+        /* Encontrar el ancho máximo de columnas */
+        var maxCols = 0;
+        for (var i = 0; i < data.length; i++) {
+            if (data[i].length > maxCols) maxCols = data[i].length;
+        }
+
+        /* Construir tabla HTML manualmente — evita bugs de sheet_to_html */
+        var html = '<table>';
+
+        /* Primera fila como encabezado */
+        html += '<thead><tr>';
+        for (var c = 0; c < maxCols; c++) {
+            var val = data[0] && data[0][c] !== undefined ? data[0][c] : '';
+            html += '<th>' + escHtml(val) + '</th>';
+        }
+        html += '</tr></thead>';
+
+        /* Resto como datos */
+        html += '<tbody>';
+        for (var r = 1; r < data.length; r++) {
+            /* Saltar filas completamente vacías */
+            var hasData = false;
+            for (var cc = 0; cc < maxCols; cc++) {
+                if (data[r][cc] !== '' && data[r][cc] !== undefined && data[r][cc] !== null) {
+                    hasData = true;
+                    break;
+                }
+            }
+            if (!hasData) continue;
+
+            html += '<tr>';
+            for (var c2 = 0; c2 < maxCols; c2++) {
+                var cellVal = data[r] && data[r][c2] !== undefined ? data[r][c2] : '';
+                html += '<td>' + escHtml(cellVal) + '</td>';
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+
+        content.innerHTML = html;
+
+        /* Contador de filas en la barra de estado */
+        var rowCount = data.length - 1;
+        var countEl = document.getElementById('xlsxRowCount');
+        if (countEl) countEl.textContent = rowCount + ' fila' + (rowCount !== 1 ? 's' : '');
+
+        updateActiveTabs(sheetName);
+    }
+
+    function updateActiveTabs(sheetName) {
+        document.querySelectorAll('.sheet-tab').forEach(function (t) {
+            t.classList.toggle('active', t.dataset.sheet === sheetName);
+        });
+    }
+
+    function buildTabs(sheetNames) {
+        var tabsEl = document.getElementById('sheetTabs');
+        if (!tabsEl) return;
+        tabsEl.innerHTML = '';
+        sheetNames.forEach(function (name) {
+            var btn = document.createElement('button');
+            btn.className   = 'sheet-tab';
+            btn.textContent = name;
+            btn.dataset.sheet = name;
+            btn.onclick = function () { renderSheet(name); };
+            tabsEl.appendChild(btn);
+        });
+        tabsEl.style.display = 'flex';
+    }
+
+    function processData(buffer, type) {
+        try {
+            workbook = XLSX.read(
+                type === 'string' ? buffer : new Uint8Array(buffer),
+                { type: type === 'string' ? 'string' : 'array', cellDates: true }
+            );
+        } catch (e) {
+            showError('Error al leer el archivo: ' + e.message);
+            return;
+        }
+
+        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+            showError('El archivo no contiene hojas de cálculo.');
+            return;
+        }
+
+        var loader  = document.getElementById('docLoading');
+        var content = document.getElementById('xlsxContent');
+        if (loader)  loader.style.display  = 'none';
+        if (content) content.style.display = 'block';
+
+        buildTabs(workbook.SheetNames);
+        renderSheet(workbook.SheetNames[0]);
+    }
+
+    function loadAndRender() {
+        if (IS_CSV) {
+            fetch(INLINE_URL)
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                })
+                .then(function (csv) { processData(csv, 'string'); })
+                .catch(function (e) { showError('No se pudo cargar el CSV: ' + e.message); });
+        } else {
+            fetch(INLINE_URL)
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.arrayBuffer();
+                })
+                .then(function (buf) { processData(buf, 'array'); })
+                .catch(function (e) { showError('No se pudo cargar el archivo: ' + e.message); });
+        }
+    }
+
+    // Cargar SheetJS desde CDN
+    var s = document.createElement('script');
+    s.src = CDN;
+    s.onload = loadAndRender;
+    s.onerror = function () {
+        showError('No se pudo cargar SheetJS (sin conexión a internet).<br>Descarga el archivo para verlo.');
+    };
+    document.head.appendChild(s);
+})();
+{% endif %}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ── HIGHLIGHT.JS — Visor de texto / código ───────────────────────────────────
+// ════════════════════════════════════════════════════════════════════════════
+{% if version.es_texto %}
+(function () {
+    fetch('{{ inline_url }}')
+        .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.text();
+        })
+        .then(function (text) {
+            document.getElementById('codeContent').textContent = text;
+            if (window.hljs) hljs.highlightAll();
+        })
+        .catch(function (e) {
+            document.getElementById('codeContent').textContent = '⚠️ Error: ' + e.message;
+        });
+
+    // Cargar highlight.js
+    const link = document.createElement('link');
+    link.rel  = 'stylesheet';
+    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs2015.min.css';
+    document.head.appendChild(link);
+
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js';
+    s.onload = function () { hljs.highlightAll(); };
+    document.head.appendChild(s);
+})();
+{% endif %}
+</script>
+{% endblock %}

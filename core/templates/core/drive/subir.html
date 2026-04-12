@@ -1,0 +1,436 @@
+{% extends 'core/base.html' %}
+{% block title %}Subir documento — Drive{% endblock %}
+
+{% block extra_css %}
+<style>
+.upload-wrapper {
+    max-width: 720px;
+    margin: 0 auto;
+}
+.upload-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+.upload-card-header {
+    background: linear-gradient(135deg, var(--primary) 0%, #1E2A3A 100%);
+    padding: 28px 36px;
+    color: #fff;
+}
+.upload-card-header h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
+}
+.upload-card-header p {
+    margin: 0;
+    font-size: 14px;
+    opacity: 0.75;
+}
+.upload-card-body {
+    padding: 36px;
+}
+
+/* ── Drop zone ── */
+.drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-lg);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--bg-hover);
+    position: relative;
+    margin-bottom: 28px;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--primary);
+    background: rgba(48,56,69,0.05);
+}
+.drop-zone.has-file {
+    border-color: #10b981;
+    background: #f0fff4;
+}
+.drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+}
+.drop-icon { font-size: 48px; line-height: 1; margin-bottom: 12px; }
+.drop-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px; }
+.drop-hint  { font-size: 13px; color: var(--text-muted); margin: 0; }
+.file-info  {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #fff;
+    border: 1px solid #9ae6b4;
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: #065f46;
+    font-weight: 600;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+}
+.file-info.show { display: flex; }
+.file-info-icon { font-size: 24px; flex-shrink: 0; }
+.file-info-details { flex: 1; min-width: 0; }
+.file-info-name { font-weight: 700; word-break: break-all; }
+.file-info-size { font-size: 12px; color: #276749; font-weight: 400; }
+
+/* ── Secciones del form ── */
+.form-section {
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+}
+.form-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.form-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.form-section-title::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--primary);
+    border-radius: 2px;
+    display: inline-block;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { margin-bottom: 16px; }
+.form-group:last-child { margin-bottom: 0; }
+.form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+.form-label .required { color: #ef4444; margin-left: 2px; }
+.form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+}
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(48,56,69,0.08);
+}
+.form-input::placeholder { color: var(--text-muted); }
+select.form-input { cursor: pointer; }
+textarea.form-input { resize: vertical; min-height: 90px; }
+.form-hint { font-size: 12px; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
+
+/* ── Checkbox estilizado ── */
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: #fff;
+}
+.checkbox-row:hover { border-color: var(--primary); background: rgba(48,56,69,0.03); }
+.checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+.checkbox-row-text { flex: 1; }
+.checkbox-row-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.checkbox-row-desc  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Acciones ── */
+.form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    margin-top: 28px;
+}
+
+/* ── Progress bar (upload) ── */
+.upload-progress {
+    display: none;
+    margin-top: 16px;
+}
+.upload-progress-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    overflow: hidden;
+}
+.upload-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), #10b981);
+    width: 0%;
+    transition: width 0.3s;
+    animation: progressPulse 1.5s infinite;
+}
+@keyframes progressPulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.7; }
+}
+
+@media (max-width: 640px) {
+    .upload-card-body { padding: 24px 20px; }
+    .form-row { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-wrapper">
+
+    <!-- Breadcrumb -->
+    <div style="margin-bottom:20px; font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+        <a href="{% url 'drive_home' %}" style="color:var(--text-muted); text-decoration:none;">📂 Drive</a>
+        <span>›</span>
+        <span style="color:var(--text-primary); font-weight:600;">Subir documento</span>
+    </div>
+
+    <div class="upload-card">
+        <div class="upload-card-header">
+            <h1>➕ Subir documento</h1>
+            <p>El archivo quedará registrado con control de versiones en el Drive de SIGMA.</p>
+        </div>
+
+        <div class="upload-card-body">
+            <form method="post" enctype="multipart/form-data" id="frmSubir" novalidate>
+                {% csrf_token %}
+
+                <!-- ── Drop zone ── -->
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" name="archivo" id="archivoInput" onchange="onFileChange(this)" required>
+                    <div id="dropContent">
+                        <div class="drop-icon">📁</div>
+                        <p class="drop-title">Arrastra tu archivo aquí</p>
+                        <p class="drop-hint">o haz clic para seleccionar desde tu computadora</p>
+                    </div>
+                    <div class="file-info" id="fileInfo">
+                        <span class="file-info-icon" id="fileIcon">📄</span>
+                        <div class="file-info-details">
+                            <div class="file-info-name" id="fileName"></div>
+                            <div class="file-info-size" id="fileSize"></div>
+                        </div>
+                        <span style="font-size:20px;">✅</span>
+                    </div>
+                </div>
+
+                <!-- ── Información básica ── -->
+                <div class="form-section">
+                    <p class="form-section-title">Información del documento</p>
+
+                    <div class="form-group">
+                        <label class="form-label" for="titulo">Título <span class="required">*</span></label>
+                        <input type="text" name="titulo" id="titulo" class="form-input"
+                               required maxlength="300" placeholder="Nombre descriptivo del documento"
+                               value="{{ request.POST.titulo|default:'' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="descripcion">Descripción</label>
+                        <textarea name="descripcion" id="descripcion" class="form-input"
+                                  rows="3" maxlength="1000"
+                                  placeholder="Descripción breve del contenido o propósito del documento">{{ request.POST.descripcion|default:'' }}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="etiquetas">Etiquetas</label>
+                        <input type="text" name="etiquetas" id="etiquetas" class="form-input"
+                               maxlength="500" placeholder="Ej: presupuesto, 2024, informe (separadas por coma)"
+                               value="{{ request.POST.etiquetas|default:'' }}">
+                        <p class="form-hint">Separa las etiquetas con comas para facilitar la búsqueda.</p>
+                    </div>
+                </div>
+
+                <!-- ── Organización ── -->
+                <div class="form-section">
+                    <p class="form-section-title">Organización</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="carpeta">Carpeta</label>
+                            <select name="carpeta" id="carpeta" class="form-input">
+                                <option value="">— Sin carpeta (raíz) —</option>
+                                {% for c in carpetas %}
+                                <option value="{{ c.pk }}" {% if request.POST.carpeta == c.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ c.icono }} {{ c.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if es_admin %}
+                        <div class="form-group">
+                            <label class="form-label" for="unidad">Unidad organizativa</label>
+                            <select name="unidad" id="unidad" class="form-input">
+                                <option value="">— Ninguna —</option>
+                                {% for u in unidades %}
+                                <option value="{{ u.pk }}" {% if request.POST.unidad == u.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ u.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Visibilidad -->
+                    <label class="checkbox-row" for="es_publico">
+                        <input type="checkbox" name="es_publico" id="es_publico"
+                               {% if request.POST.es_publico or not request.POST %}checked{% endif %}>
+                        <div class="checkbox-row-text">
+                            <div class="checkbox-row-title">🌐 Documento público</div>
+                            <div class="checkbox-row-desc">Visible para todos los colaboradores del sistema. Desmarca para hacerlo privado (solo tú y administradores).</div>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- ── Notas de la versión 1 ── -->
+                <div class="form-section">
+                    <p class="form-section-title">Primera versión</p>
+                    <div class="form-group">
+                        <label class="form-label" for="notas_version">Notas de la versión</label>
+                        <input type="text" name="notas_version" id="notas_version" class="form-input"
+                               maxlength="500" placeholder="Ej: Versión inicial, Borrador, Primera carga…"
+                               value="{{ request.POST.notas_version|default:'' }}">
+                        <p class="form-hint">Opcional. Aparecerá en el historial de versiones para identificar este primer archivo.</p>
+                    </div>
+                </div>
+
+                <!-- ── Acciones ── -->
+                <div class="form-actions">
+                    <a href="{% url 'drive_home' %}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary" id="btnSubir" disabled>
+                        ⬆️ Subir documento
+                    </button>
+                </div>
+
+                <!-- Barra de progreso (se muestra al enviar) -->
+                <div class="upload-progress" id="uploadProgress">
+                    <p style="font-size:13px; color:var(--text-muted); margin:0 0 8px;">Subiendo documento…</p>
+                    <div class="upload-progress-bar">
+                        <div class="upload-progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Mime → icon ──
+function mimeIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp','svg','bmp'].includes(ext)) return '🖼️';
+    if (ext === 'pdf') return '📕';
+    if (['doc','docx'].includes(ext)) return '📝';
+    if (['xls','xlsx'].includes(ext)) return '📊';
+    if (['ppt','pptx'].includes(ext)) return '📋';
+    if (['mp4','avi','mov','mkv'].includes(ext)) return '🎬';
+    if (['mp3','wav','ogg'].includes(ext)) return '🎵';
+    if (['zip','rar','7z','tar','gz'].includes(ext)) return '📦';
+    if (['txt','md'].includes(ext)) return '📄';
+    return '📄';
+}
+function formatBytes(b) {
+    if (b < 1024)       return b + ' B';
+    if (b < 1048576)    return (b/1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+    return (b/1073741824).toFixed(1) + ' GB';
+}
+
+// ── Cambio de archivo ──
+function onFileChange(input) {
+    const btn      = document.getElementById('btnSubir');
+    const info     = document.getElementById('fileInfo');
+    const zone     = document.getElementById('dropZone');
+    if (!input.files || !input.files[0]) { return; }
+    const f = input.files[0];
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileSize').textContent = formatBytes(f.size);
+    document.getElementById('fileIcon').textContent = mimeIcon(f.name);
+    info.classList.add('show');
+    zone.classList.add('has-file');
+    btn.disabled = false;
+
+    // Sugerir título si está vacío
+    const tituloInput = document.getElementById('titulo');
+    if (!tituloInput.value.trim()) {
+        tituloInput.value = f.name.replace(/\.[^.]+$/, '').replace(/[_\-]/g, ' ').trim();
+    }
+}
+
+// ── Drag & Drop ──
+const zone = document.getElementById('dropZone');
+if (zone) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        const fi = document.getElementById('archivoInput');
+        if (e.dataTransfer.files.length) {
+            fi.files = e.dataTransfer.files;
+            onFileChange(fi);
+        }
+    });
+}
+
+// ── Submit: mostrar barra de progreso ──
+document.getElementById('frmSubir')?.addEventListener('submit', function(e) {
+    const arch = document.getElementById('archivoInput');
+    const titulo = document.getElementById('titulo');
+    if (!arch.files || !arch.files[0]) {
+        e.preventDefault();
+        arch.style.outline = '2px solid red';
+        alert('Debes seleccionar un archivo.');
+        return;
+    }
+    if (!titulo.value.trim()) {
+        e.preventDefault();
+        titulo.focus();
+        titulo.style.borderColor = 'red';
+        alert('El título es obligatorio.');
+        return;
+    }
+    document.getElementById('btnSubir').disabled = true;
+    document.getElementById('btnSubir').textContent = '⏳ Subiendo…';
+    const prog = document.getElementById('uploadProgress');
+    const fill = document.getElementById('progressFill');
+    prog.style.display = 'block';
+    // Simular progreso
+    let pct = 0;
+    const iv = setInterval(() => {
+        pct = Math.min(pct + Math.random() * 15, 90);
+        fill.style.width = pct + '%';
+    }, 300);
+});
+</script>
+{% endblock %}
