@@ -50,7 +50,7 @@ redis==5.2.1
 
 # Tareas asíncronas + programadas
 celery==5.4.0
-django-celery-beat==2.7.0
+django-celery-beat==2.9.0
 django-celery-results==2.5.1
 
 # 2FA TOTP (Google Authenticator, FreeOTP)
