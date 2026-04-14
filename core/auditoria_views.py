@@ -1,6 +1,6 @@
 """
-SIGMA — Vista del log de auditoría global.
-Solo accesible para super admin.
+SIGMA v2 — Vistas de auditoría global + verificación de integridad hash chain.
+Solo accesibles para super admin.
 """
 
 from django.core.paginator import Paginator
@@ -38,4 +38,21 @@ def lista_auditoria(request):
         'filtro_usuario': usuario_q,
         'filtro_accion': accion_q,
         'filtro_modulo': modulo_q,
+    })
+
+
+@super_admin_required
+def verificar_integridad(request):
+    """
+    Recorre toda la cadena de hash de auditoría y muestra cuántos registros
+    son válidos y si alguno fue alterado.
+    """
+    from .utils_auditoria import verificar_integridad_cadena
+
+    resultado = None
+    if request.method == 'POST':
+        resultado = verificar_integridad_cadena()
+
+    return render(request, 'core/auditoria/verificar_integridad.html', {
+        'resultado': resultado,
     })

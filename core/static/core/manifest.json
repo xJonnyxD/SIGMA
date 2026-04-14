@@ -1,0 +1,26 @@
+{
+  "name": "SIGMA — Gestión Municipal",
+  "short_name": "SIGMA",
+  "description": "Sistema Integrado de Gestión Municipal para entidades públicas",
+  "start_url": "/visor-maestro/",
+  "display": "standalone",
+  "background_color": "#1E2A3A",
+  "theme_color": "#303845",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/core/icons/sigma-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/core/icons/sigma-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "government"],
+  "lang": "es"
+}

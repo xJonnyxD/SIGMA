@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% block title %}Nueva Entidad Federada{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+        <a href="{% url 'lista_federacion' %}" class="btn btn-secondary" style="padding:8px 14px;font-size:13px;">← Federación</a>
+        <h1 style="font-size:22px;font-weight:700;color:#303845;margin:0;">🔗 Agregar Entidad Federada</h1>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }}" style="margin-bottom:16px;">
+        {% if message.tags == 'error' %}❌{% else %}ℹ️{% endif %} {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <div style="background:#fff3cd;border:1px solid #ffeeba;border-radius:8px;padding:14px;margin-bottom:20px;font-size:13.5px;color:#856404;">
+            ⚠️ Al agregar la entidad se generará una <strong>API Key única</strong>. Esta clave solo se muestra una vez — guárdala de inmediato.
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Nombre de la entidad</label>
+                <input type="text" name="nombre" placeholder="Ej: CNR — Centro Nacional de Registros" required>
+            </div>
+            <div class="form-group">
+                <label>URL base de la instancia SIGMA</label>
+                <input type="url" name="url_base" placeholder="https://sigma.cnr.gob.sv" required>
+            </div>
+            <div class="form-group">
+                <label>Descripción (opcional)</label>
+                <textarea name="descripcion" placeholder="Notas sobre este acuerdo de federación..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;padding:12px;">Generar API Key y agregar</button>
+                <a href="{% url 'lista_federacion' %}" class="btn btn-secondary" style="padding:12px 18px;">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

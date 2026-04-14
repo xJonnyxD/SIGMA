@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block title %}{{ entidad.nombre }} — Federación{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap;">
+    <a href="{% url 'lista_federacion' %}" class="btn btn-secondary" style="padding:8px 14px;font-size:13px;">← Federación</a>
+    <h1 style="font-size:22px;font-weight:700;color:#303845;margin:0;">{{ entidad.nombre }}</h1>
+    <span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;
+        background:{% if entidad.estado == 'activo' %}#d4edda;color:#155724{% elif entidad.estado == 'pausado' %}#fff3cd;color:#856404{% else %}#f8d7da;color:#721c24{% endif %};">
+        {{ entidad.get_estado_display }}
+    </span>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+    <div class="card">
+        <h3 style="font-size:14px;font-weight:700;color:#718096;text-transform:uppercase;margin-bottom:12px;">Información</h3>
+        <div style="font-size:13.5px;line-height:2;color:#4A5568;">
+            <div><strong>URL:</strong> <code style="font-size:12px;background:#f0f4f8;padding:2px 6px;border-radius:4px;">{{ entidad.url_base }}</code></div>
+            {% if entidad.descripcion %}<div><strong>Descripción:</strong> {{ entidad.descripcion }}</div>{% endif %}
+            <div><strong>Configurado por:</strong> {{ entidad.configurado_por.get_full_name|default:entidad.configurado_por.username }}</div>
+            {% if entidad.ultimo_sync %}<div><strong>Último sync:</strong> {{ entidad.ultimo_sync|date:"d/m/Y H:i" }}</div>{% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <h3 style="font-size:14px;font-weight:700;color:#718096;text-transform:uppercase;margin-bottom:12px;">Acuerdos activos</h3>
+        {% for acuerdo in acuerdos %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0f4f8;font-size:13px;">
+            <span style="color:#1a202c;">{{ acuerdo.get_tipo_datos_display }}</span>
+            <span style="color:#718096;font-size:12px;">{{ acuerdo.get_direccion_display }}</span>
+        </div>
+        {% empty %}
+        <p style="color:#a0aec0;font-size:13px;">Sin acuerdos configurados.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<h2 style="font-size:16px;font-weight:700;color:#303845;margin-bottom:12px;">Últimos 50 eventos recibidos</h2>
+<div class="card" style="padding:0;overflow:hidden;">
+    {% if eventos %}
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+            <tr style="background:#f7fafc;">
+                <th style="padding:10px 14px;text-align:left;font-weight:600;color:#4A5568;">Tipo</th>
+                <th style="padding:10px 14px;text-align:left;font-weight:600;color:#4A5568;">Estado</th>
+                <th style="padding:10px 14px;text-align:left;font-weight:600;color:#4A5568;">Recibido</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ev in eventos %}
+            <tr style="border-top:1px solid #e2e8f0;">
+                <td style="padding:9px 14px;font-family:monospace;font-size:12px;color:#303845;">{{ ev.tipo }}</td>
+                <td style="padding:9px 14px;">
+                    {% if ev.procesado %}✅{% elif ev.error %}❌{% else %}⏳{% endif %}
+                </td>
+                <td style="padding:9px 14px;color:#718096;">{{ ev.recibido_en|date:"d/m/Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="padding:24px;text-align:center;color:#a0aec0;font-size:14px;">Sin eventos registrados aún.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends "core/base.html" %}
+
+{% block title %}Configurar 2FA — SIGMA{% endblock %}
+
+{% block extra_css %}
+<style>
+.twofa-wrap { max-width: 560px; margin: 0 auto; }
+
+.twofa-card {
+    background: white;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+}
+
+.twofa-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.twofa-status.activo {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.twofa-status.inactivo {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+}
+
+.qr-container {
+    text-align: center;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    margin: 16px 0;
+}
+
+.qr-container img {
+    border: 4px solid white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+
+.token-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 22px;
+    letter-spacing: 6px;
+    text-align: center;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-family: monospace;
+    font-weight: 700;
+    color: #303845;
+    margin-bottom: 12px;
+}
+
+.token-input:focus {
+    outline: none;
+    border-color: #303845;
+    box-shadow: 0 0 0 3px rgba(48, 56, 69, 0.1);
+}
+
+.twofa-steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.twofa-steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: #4A5568;
+}
+
+.twofa-steps li::before {
+    content: counter(step);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: #303845;
+    color: white;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.app-badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.app-badge {
+    padding: 6px 12px;
+    background: #f0f4f8;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #4A5568;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="twofa-wrap">
+
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+        <a href="{% url 'mi_perfil' %}" class="btn btn-secondary" style="padding:8px 14px;font-size:13px;">← Volver al perfil</a>
+        <h1 style="font-size:22px;font-weight:700;color:#303845;margin:0;">Autenticación de dos factores (2FA)</h1>
+    </div>
+
+    {% if messages %}
+    <div style="margin-bottom:16px;">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+            {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Estado actual -->
+    <div class="twofa-card">
+        <div class="twofa-status {% if tiene_2fa %}activo{% else %}inactivo{% endif %}">
+            {% if tiene_2fa %}
+            🔐 2FA activo — Tu cuenta está protegida con verificación TOTP
+            {% else %}
+            ⚠️ 2FA no configurado — Recomendado para mayor seguridad
+            {% endif %}
+        </div>
+
+        {% if not tiene_2fa %}
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">¿Cómo funciona?</h3>
+        <ol class="twofa-steps">
+            <li>Instala una app autenticadora en tu teléfono (gratuitas).</li>
+            <li>Escanea el código QR que genera SIGMA.</li>
+            <li>Ingresa el código de 6 dígitos para confirmar.</li>
+            <li>Cada vez que inicies sesión necesitarás ese código.</li>
+        </ol>
+        <div class="app-badges" style="margin-top:14px;">
+            <span class="app-badge">📱 Google Authenticator</span>
+            <span class="app-badge">🔓 FreeOTP (100% gratis)</span>
+            <span class="app-badge">🔑 Authy</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if qr_base64 %}
+    <!-- QR generado — pendiente de confirmación -->
+    <div class="twofa-card">
+        <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Escanea este código QR</h3>
+        <p style="font-size:13.5px;color:#718096;margin-bottom:16px;">Ábrelo desde tu app autenticadora. El código expira cada 30 segundos.</p>
+
+        <div class="qr-container">
+            <img src="data:image/png;base64,{{ qr_base64 }}" alt="Código QR 2FA" width="220" height="220">
+        </div>
+
+        <form method="post" style="margin-top:16px;">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="confirmar">
+            <label style="display:block;font-weight:600;font-size:14px;margin-bottom:8px;color:#1a202c;">
+                Ingresa el código de 6 dígitos para confirmar:
+            </label>
+            <input type="text" name="token" class="token-input"
+                   placeholder="000000"
+                   maxlength="6" pattern="[0-9]{6}"
+                   autocomplete="one-time-code"
+                   inputmode="numeric"
+                   required autofocus>
+            <button type="submit" class="btn btn-success" style="width:100%;margin-top:4px;padding:12px;">
+                ✅ Confirmar y activar 2FA
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Acciones -->
+    <div class="twofa-card">
+        {% if not tiene_2fa %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="generar">
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+                📱 Generar código QR para configurar 2FA
+            </button>
+        </form>
+        {% else %}
+        <p style="font-size:13.5px;color:#4A5568;margin-bottom:16px;">
+            El 2FA está activo. Si perdiste acceso a tu autenticador, contacta a un administrador para que lo desactive.
+        </p>
+        {% if not request.user.is_superuser %}
+        <form method="post" onsubmit="return confirm('¿Seguro que deseas desactivar el 2FA? Tu cuenta será menos segura.');">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="desactivar">
+            <button type="submit" class="btn btn-danger" style="width:100%;padding:12px;">
+                🗑️ Desactivar 2FA
+            </button>
+        </form>
+        {% else %}
+        <p style="font-size:12px;color:#e53e3e;font-weight:600;">
+            ⚠️ Los superadministradores no pueden desactivar el 2FA desde aquí. Contacta a otro superadmin.
+        </p>
+        {% endif %}
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+[Unit]
+Description=SIGMA v2 — Celery Beat (tareas programadas)
+After=network.target postgresql.service redis.service sigma-celery.service
+Requires=postgresql.service redis.service
+
+[Service]
+Type=simple
+User=sigma
+Group=sigma
+WorkingDirectory=/opt/sigma
+Environment="DJANGO_SETTINGS_MODULE=config.settings"
+EnvironmentFile=/opt/sigma/.env
+
+ExecStart=/opt/sigma/venv/bin/celery \
+    -A config beat \
+    --loglevel=info \
+    --scheduler django_celery_beat.schedulers:DatabaseScheduler \
+    --logfile=/opt/sigma/logs/celery-beat.log \
+    --pidfile=/run/sigma/celery-beat.pid
+
+RuntimeDirectory=sigma
+PIDFile=/run/sigma/celery-beat.pid
+
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

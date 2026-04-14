@@ -8,10 +8,18 @@
     <meta name="description" content="SIGMA - Sistema Integrado de Gestión Municipal">
     <title>SIGMA - {% block title %}Sistema Integrado de Gestión Municipal{% endblock %}</title>
 
+    <!-- PWA -->
+    <link rel="manifest" href="{% static 'core/manifest.json' %}">
+    <link rel="apple-touch-icon" href="{% static 'core/icons/sigma-192.svg' %}">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="{% static 'core/css/sigma.css' %}">
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- htmx 2.0 — interactividad sin SPA (14 KB) -->
+    <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer></script>
+    <!-- Alpine.js 3 — micro-reactividad -->
+    <script defer src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js"></script>
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -22,7 +30,7 @@
         <!-- ── Logo ── -->
         <div class="navbar-brand">
             <a href="{% url 'visor_maestro' %}">
-                <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro">
+                <span class="sigma-logo-icon">Σ</span>
                 <span>SIGMA</span>
             </a>
         </div>
@@ -124,12 +132,28 @@
         <!-- ── Spacer ── -->
         <div class="navbar-spacer"></div>
 
-        <!-- ── Búsqueda ── -->
-        <form class="navbar-search" action="{% url 'busqueda_global' %}" method="get" role="search">
-            <input type="text" name="q" placeholder="Buscar..." class="navbar-search-input"
-                   value="{{ request.GET.q|default:'' }}" autocomplete="off" aria-label="Búsqueda global">
-            <button type="submit" class="navbar-search-btn" aria-label="Buscar"><i data-lucide="search" style="width:14px;height:14px;"></i></button>
-        </form>
+        <!-- ── Búsqueda con htmx live search ── -->
+        <div style="position:relative;">
+            <form class="navbar-search" action="{% url 'busqueda_global' %}" method="get" role="search">
+                <input type="text" name="q" placeholder="Buscar..." class="navbar-search-input"
+                       value="{{ request.GET.q|default:'' }}" autocomplete="off" aria-label="Búsqueda global"
+                       hx-get="{% url 'busqueda_live' %}"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#live-search-container"
+                       hx-include="[name='q']"
+                       hx-indicator=".navbar-search-btn"
+                       x-data
+                       @blur.window="setTimeout(()=>{ document.getElementById('live-search-container').innerHTML='' }, 200)">
+                <button type="submit" class="navbar-search-btn" aria-label="Buscar"><i data-lucide="search" style="width:14px;height:14px;"></i></button>
+            </form>
+            <div id="live-search-container"></div>
+        </div>
+
+        <!-- ── Modo oscuro toggle ── -->
+        <button class="dark-mode-btn" id="darkModeBtn" title="Modo oscuro" aria-label="Alternar modo oscuro">🌙</button>
+
+        <!-- ── PWA install ── -->
+        <button class="pwa-install-btn" id="pwaInstallBtn" title="Instalar SIGMA como app">📲 Instalar</button>
 
         <!-- ── Usuario dropdown ── -->
         <div class="user-section">
@@ -153,10 +177,26 @@
                         <span class="dd-icon"><i data-lucide="user" style="width:16px;height:16px;"></i></span>
                         <span class="dd-label">Mi perfil</span>
                     </a>
+                    <a href="{% url 'setup_2fa' %}" data-path="/perfil/2fa/">
+                        <span class="dd-icon"><i data-lucide="shield" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Seguridad (2FA)</span>
+                    </a>
                     {% if user.is_staff or user.is_superuser %}
+                    <div class="nav-dropdown-sep"></div>
+                    <div class="nav-dropdown-label">Administración</div>
                     <a href="{% url 'lista_auditoria' %}" data-path="/auditoria/">
                         <span class="dd-icon"><i data-lucide="shield-check" style="width:16px;height:16px;"></i></span>
                         <span class="dd-label">Auditoría</span>
+                    </a>
+                    <a href="{% url 'verificar_integridad' %}" data-path="/auditoria/verificar-integridad/">
+                        <span class="dd-icon"><i data-lucide="lock" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Verificar integridad</span>
+                    </a>
+                    {% endif %}
+                    {% if user.is_superuser %}
+                    <a href="{% url 'lista_federacion' %}" data-path="/federacion/">
+                        <span class="dd-icon"><i data-lucide="link" style="width:16px;height:16px;"></i></span>
+                        <span class="dd-label">Federación</span>
                     </a>
                     {% endif %}
                     <div class="nav-dropdown-sep"></div>
@@ -295,6 +335,115 @@
                 });
             }
         })();
+    </script>
+
+    <script>
+    /* ── Modo oscuro ── */
+    (function() {
+        var btn = document.getElementById('darkModeBtn');
+        var html = document.documentElement;
+        var saved = localStorage.getItem('sigma-theme') || 'light';
+        if (saved === 'dark') {
+            html.setAttribute('data-theme', 'dark');
+            if (btn) btn.textContent = '☀️';
+        }
+        if (btn) {
+            btn.addEventListener('click', function() {
+                var current = html.getAttribute('data-theme');
+                var next = current === 'dark' ? 'light' : 'dark';
+                html.setAttribute('data-theme', next);
+                localStorage.setItem('sigma-theme', next);
+                btn.textContent = next === 'dark' ? '☀️' : '🌙';
+            });
+        }
+    })();
+
+    /* ── PWA — Service Worker + install prompt ── */
+    (function() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('{% static "core/sw.js" %}')
+                .catch(function(e) { console.warn('SW error:', e); });
+        }
+        var deferredPrompt = null;
+        var installBtn = document.getElementById('pwaInstallBtn');
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (installBtn) installBtn.classList.add('visible');
+        });
+        if (installBtn) {
+            installBtn.addEventListener('click', function() {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(function() {
+                    deferredPrompt = null;
+                    installBtn.classList.remove('visible');
+                });
+            });
+        }
+        window.addEventListener('appinstalled', function() {
+            if (installBtn) installBtn.classList.remove('visible');
+        });
+    })();
+
+    {% if user.is_authenticated %}
+    /* ── WebSocket — Notificaciones en tiempo real ── */
+    (function() {
+        var proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        var wsUrl = proto + '://' + window.location.host + '/ws/notificaciones/';
+        var ws, reconnectTimer, reconnectDelay = 3000;
+
+        function connect() {
+            try {
+                ws = new WebSocket(wsUrl);
+            } catch(e) { return; }
+
+            ws.onmessage = function(e) {
+                try {
+                    var data = JSON.parse(e.data);
+                    if (data.type === 'pong') return;
+
+                    if (data.type === 'contador') {
+                        /* Actualizar badges de comunicados en la navbar */
+                        var badges = document.querySelectorAll('.dd-badge');
+                        badges.forEach(function(b) {
+                            if (data.total > 0) {
+                                b.textContent = data.total;
+                                b.style.display = '';
+                            } else {
+                                b.style.display = 'none';
+                            }
+                        });
+                        return;
+                    }
+
+                    /* Mostrar como toast */
+                    if (typeof showToast === 'function' && data.mensaje) {
+                        showToast(data.titulo ? data.titulo + ': ' + data.mensaje : data.mensaje, 'info');
+                    }
+                } catch(err) {}
+            };
+
+            ws.onclose = function() {
+                reconnectTimer = setTimeout(connect, reconnectDelay);
+                reconnectDelay = Math.min(reconnectDelay * 1.5, 30000);
+            };
+
+            ws.onerror = function() { ws.close(); };
+
+            /* Ping cada 25s para mantener viva la conexión */
+            var pingInterval = setInterval(function() {
+                if (ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({type: 'ping'}));
+                } else {
+                    clearInterval(pingInterval);
+                }
+            }, 25000);
+        }
+
+        connect();
+    })();
+    {% endif %}
     </script>
 
     {% block extra_js %}{% endblock %}

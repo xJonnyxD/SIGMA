@@ -1,17 +1,64 @@
+# ============================================================
+# SIGMA v2 — Dependencias Python
+# ============================================================
+
+# Core Django
 asgiref==3.11.1
-charset-normalizer==3.4.4
 Django==6.0.2
+sqlparse==0.5.5
+tzdata==2025.3
+
+# Base de datos
+psycopg2-binary==2.9.11
+
+# Configuración / entorno
+python-decouple==3.8
+
+# Documentos: Excel, Word, PPT, PDF
 et_xmlfile==2.0.0
 lxml==6.0.2
 openpyxl==3.1.5
 pillow==12.1.1
-psycopg2-binary==2.9.11
-PyJWT==2.11.0
-python-decouple==3.8
 python-docx==1.2.0
 python-pptx==1.0.2
 reportlab==4.4.10
-sqlparse==0.5.5
-typing_extensions==4.15.0
-tzdata==2025.3
 xlsxwriter==3.2.9
+
+# Autenticación / JWT
+PyJWT==2.11.0
+
+# Utilidades
+charset-normalizer==3.4.4
+typing_extensions==4.15.0
+
+# ============================================================
+# SIGMA v2 — Nuevas dependencias 2025/2026
+# ============================================================
+
+# API REST + documentación Swagger auto-generada
+djangorestframework==3.15.2
+drf-spectacular==0.27.2
+
+# WebSockets — notificaciones en tiempo real
+channels==4.1.0
+channels-redis==4.2.0
+daphne==4.1.2
+
+# Cache Redis — 10x más rápido en consultas pesadas
+django-redis==5.4.0
+redis==5.2.1
+
+# Tareas asíncronas + programadas
+celery==5.4.0
+django-celery-beat==2.7.0
+django-celery-results==2.5.1
+
+# 2FA TOTP (Google Authenticator, FreeOTP)
+django-otp==1.5.4
+qrcode[pil]==8.0
+
+# Protección brute-force en login
+django-ratelimit==4.1.0
+
+# Criptografía — hash chain SHA-256, HMAC para federación
+cryptography==44.0.2

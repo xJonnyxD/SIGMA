@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar Documento — SIGMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1E2A3A 0%, #303845 50%, #4A5568 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px 36px;
+            max-width: 520px;
+            width: 100%;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+            text-align: center;
+        }
+        .status-icon { font-size: 64px; margin-bottom: 16px; }
+        .status-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+        .status-valid   { color: #155724; }
+        .status-invalid { color: #721c24; }
+        .status-desc { font-size: 14px; color: #718096; line-height: 1.7; margin-bottom: 24px; }
+        .doc-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: left;
+            margin-bottom: 20px;
+            font-size: 13.5px;
+            line-height: 2;
+        }
+        .doc-info strong { color: #303845; }
+        .hash-box {
+            background: #f0f4f8;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: monospace;
+            font-size: 11px;
+            word-break: break-all;
+            color: #4A5568;
+            text-align: left;
+            margin-top: 12px;
+        }
+        .badge-valid   { display:inline-block;background:#d4edda;color:#155724;padding:4px 14px;border-radius:20px;font-size:12.5px;font-weight:700; }
+        .badge-invalid { display:inline-block;background:#f8d7da;color:#721c24;padding:4px 14px;border-radius:20px;font-size:12.5px;font-weight:700; }
+        .footer-note { font-size:12px; color:#a0aec0; margin-top:20px; }
+        .sigma-brand { display:inline-flex;align-items:center;gap:8px;font-size:18px;font-weight:800;color:#303845;margin-bottom:24px; }
+        .sigma-icon { display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;background:linear-gradient(135deg,#303845,#4A5568);border-radius:9px;color:white;font-size:20px;font-weight:800; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="sigma-brand">
+            <span class="sigma-icon">Σ</span> SIGMA
+        </div>
+
+        {% if valido %}
+        <div class="status-icon">✅</div>
+        <h1 class="status-title status-valid">Documento Auténtico</h1>
+        <p class="status-desc">
+            La firma digital de este documento es válida. El archivo no ha sido alterado
+            desde que fue registrado en SIGMA.
+        </p>
+        {% elif error %}
+        <div class="status-icon">❌</div>
+        <h1 class="status-title status-invalid">Verificación Fallida</h1>
+        <p class="status-desc">{{ error }}</p>
+        {% else %}
+        <div class="status-icon">🔍</div>
+        <h1 class="status-title" style="color:#303845;">Token Inválido</h1>
+        <p class="status-desc">No se pudo encontrar el documento asociado a este código QR.</p>
+        {% endif %}
+
+        {% if entrega %}
+        <div class="doc-info">
+            <div><strong>📄 Documento:</strong> {{ entrega.nombre_informe }}</div>
+            <div><strong>🏛️ Unidad:</strong> {{ entrega.unidad.nombre }}</div>
+            <div><strong>📅 Período:</strong> {{ entrega.fecha_inicio|date:"d/m/Y" }} — {{ entrega.fecha_fin|date:"d/m/Y" }}</div>
+            <div><strong>📁 Archivo:</strong> {{ entrega.nombre_archivo_original|default:"—" }}</div>
+            {% if valido %}
+            <div style="margin-top:8px;"><span class="badge-valid">✅ Firma válida</span></div>
+            {% else %}
+            <div style="margin-top:8px;"><span class="badge-invalid">❌ Firma inválida</span></div>
+            {% endif %}
+            {% if entrega.archivo_hash %}
+            <div class="hash-box">SHA-256: {{ entrega.archivo_hash }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <p class="footer-note">
+            SIGMA v2 — Sistema de verificación criptográfica de documentos<br>
+            Este QR fue generado automáticamente al registrar el documento.
+        </p>
+    </div>
+</body>
+</html>

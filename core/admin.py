@@ -474,3 +474,42 @@ class RespuestaSolicitudPuntualAdmin(admin.ModelAdmin):
             '<span style="background: #c62828; color: white; padding: 5px 10px; border-radius: 12px;">❌</span>'
         )
     a_tiempo_badge.short_description = 'A tiempo'
+
+
+# ============================================================
+# SIGMA v2 — Nuevos modelos
+# ============================================================
+
+from .models import (
+    EntidadFederada, AcuerdoFederacion, EventoFederado, PrediccionCumplimiento
+)
+
+
+class AcuerdoInline(admin.TabularInline):
+    model = AcuerdoFederacion
+    extra = 1
+    fields = ('tipo_datos', 'direccion', 'activo', 'notas')
+
+
+@admin.register(EntidadFederada)
+class EntidadFederadaAdmin(admin.ModelAdmin):
+    list_display  = ('nombre', 'url_base', 'estado', 'ultimo_sync', 'configurado_por')
+    list_filter   = ('estado',)
+    search_fields = ('nombre', 'url_base')
+    readonly_fields = ('api_key_hash', 'ultimo_sync', 'fecha_creacion', 'fecha_actualizacion')
+    inlines = [AcuerdoInline]
+
+
+@admin.register(EventoFederado)
+class EventoFederadoAdmin(admin.ModelAdmin):
+    list_display  = ('entidad', 'tipo', 'procesado', 'recibido_en')
+    list_filter   = ('tipo', 'procesado', 'entidad')
+    readonly_fields = ('entidad', 'tipo', 'payload', 'recibido_en')
+
+
+@admin.register(PrediccionCumplimiento)
+class PrediccionCumplimientoAdmin(admin.ModelAdmin):
+    list_display  = ('unidad', 'nivel', 'porcentaje', 'entregas_total', 'entregas_tiempo', 'calculado_en')
+    list_filter   = ('nivel',)
+    readonly_fields = ('calculado_en',)
+    ordering      = ('nivel', 'porcentaje')

@@ -1,0 +1,24 @@
+[Unit]
+Description=SIGMA v2 — Daphne (Django ASGI / WebSockets)
+After=network.target postgresql.service redis.service
+Requires=postgresql.service redis.service
+
+[Service]
+Type=simple
+User=sigma
+Group=sigma
+WorkingDirectory=/opt/sigma
+Environment="DJANGO_SETTINGS_MODULE=config.settings"
+EnvironmentFile=/opt/sigma/.env
+
+ExecStart=/opt/sigma/venv/bin/daphne \
+    --bind 127.0.0.1 \
+    --port 8001 \
+    --access-log /opt/sigma/logs/daphne-access.log \
+    config.asgi:application
+
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

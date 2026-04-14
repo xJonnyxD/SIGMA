@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}
+{% block title %}Verificar Integridad de Auditoría{% endblock %}
+
+{% block content %}
+<div style="max-width:700px;margin:0 auto;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+        <a href="{% url 'lista_auditoria' %}" class="btn btn-secondary" style="padding:8px 14px;font-size:13px;">← Auditoría</a>
+        <h1 style="font-size:22px;font-weight:700;color:#303845;margin:0;">🔐 Verificar Integridad del Hash Chain</h1>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+        <p style="font-size:14px;color:#4A5568;line-height:1.7;margin-bottom:16px;">
+            SIGMA v2 encadena cada registro de auditoría con un hash SHA-256 que depende del registro anterior.
+            Esta verificación recorre toda la cadena y detecta si algún registro fue <strong>alterado, eliminado, o insertado</strong> retroactivamente.
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary" style="padding:12px 24px;">
+                🔍 Ejecutar verificación completa
+            </button>
+        </form>
+    </div>
+
+    {% if resultado %}
+    <div class="card">
+        <h3 style="font-size:17px;font-weight:700;margin-bottom:16px;">
+            Resultado de la verificación
+        </h3>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+            <div style="background:#f8f9fa;border-radius:8px;padding:16px;text-align:center;">
+                <div style="font-size:28px;font-weight:800;color:#303845;">{{ resultado.total }}</div>
+                <div style="font-size:12px;color:#718096;font-weight:600;margin-top:4px;">REGISTROS TOTALES</div>
+            </div>
+            <div style="background:#d4edda;border-radius:8px;padding:16px;text-align:center;">
+                <div style="font-size:28px;font-weight:800;color:#155724;">{{ resultado.validos }}</div>
+                <div style="font-size:12px;color:#155724;font-weight:600;margin-top:4px;">VÁLIDOS</div>
+            </div>
+            <div style="background:{% if resultado.invalidos %}#f8d7da{% else %}#d4edda{% endif %};border-radius:8px;padding:16px;text-align:center;">
+                <div style="font-size:28px;font-weight:800;color:{% if resultado.invalidos %}#721c24{% else %}#155724{% endif %};">
+                    {{ resultado.invalidos|length }}
+                </div>
+                <div style="font-size:12px;color:{% if resultado.invalidos %}#721c24{% else %}#155724{% endif %};font-weight:600;margin-top:4px;">ALTERADOS</div>
+            </div>
+        </div>
+
+        {% if resultado.integra %}
+        <div class="alert alert-success">✅ La cadena de auditoría está íntegra. Ningún registro fue alterado.</div>
+        {% else %}
+        <div class="alert alert-error">
+            ❌ Se detectaron <strong>{{ resultado.invalidos|length }}</strong> registros alterados.
+            IDs afectados: {{ resultado.invalidos|join:", " }}
+        </div>
+        {% endif %}
+
+        {% if resultado.error %}
+        <div class="alert alert-warning">⚠️ Error durante la verificación: {{ resultado.error }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

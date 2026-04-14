@@ -1,0 +1,32 @@
+[Unit]
+Description=SIGMA v2 — Celery Worker (tareas asíncronas)
+After=network.target postgresql.service redis.service
+Requires=postgresql.service redis.service
+
+[Service]
+Type=forking
+User=sigma
+Group=sigma
+WorkingDirectory=/opt/sigma
+Environment="DJANGO_SETTINGS_MODULE=config.settings"
+EnvironmentFile=/opt/sigma/.env
+
+ExecStart=/opt/sigma/venv/bin/celery \
+    -A config worker \
+    --loglevel=info \
+    --concurrency=2 \
+    --logfile=/opt/sigma/logs/celery-worker.log \
+    --pidfile=/run/sigma/celery-worker.pid \
+    --detach
+
+ExecStop=/opt/sigma/venv/bin/celery \
+    -A config control shutdown
+
+RuntimeDirectory=sigma
+PIDFile=/run/sigma/celery-worker.pid
+
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

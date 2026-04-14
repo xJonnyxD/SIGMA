@@ -48,6 +48,35 @@
     height: 38px; width: auto; object-fit: contain;
   }
 
+  .h-nav-sigma-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    border-radius: 10px;
+    font-size: 22px; font-weight: 800; color: white; letter-spacing: -1px;
+  }
+
+  .h-login-sigma-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #303845 0%, #4A5568 100%);
+    border-radius: 12px;
+    font-size: 26px; font-weight: 800; color: white;
+    box-shadow: 0 4px 12px rgba(48,56,69,0.4);
+    flex-shrink: 0;
+  }
+
+  .h-footer-sigma-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    font-size: 28px; font-weight: 800; color: white;
+    margin-bottom: 12px;
+  }
+
   .h-nav-divider {
     width: 1px; height: 28px;
     background: rgba(255,255,255,0.2);
@@ -515,11 +544,11 @@
 <!-- NAVBAR -->
 <nav class="h-nav" id="hNav">
   <a href="{% url 'home' %}" class="h-nav-logo">
-    <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro"/>
+    <span class="h-nav-sigma-icon">Σ</span>
     <div class="h-nav-divider"></div>
     <div class="h-nav-sigma">
       SIGMA
-      <span>Sistema de Gestión Municipal</span>
+      <span>Sistema de Gestión Institucional</span>
     </div>
   </a>
   <ul class="h-nav-links">
@@ -536,18 +565,18 @@
   <div class="h-hero-inner">
 
     <div>
-      <div class="h-eyebrow">Sistema oficial · Alcaldía de San Salvador</div>
+      <div class="h-eyebrow">Plataforma open source · Entidades públicas</div>
 
       <h1 class="h-title">
-        Gestión municipal<br/>
-        <em>transparente</em> y<br/>
+        Gestión institucional<br/>
+        <em>federada</em> y<br/>
         centralizada
       </h1>
 
       <p class="h-desc">
-        SIGMA es la plataforma institucional que centraliza la administración
-        de entregas, unidades organizativas y documentación oficial de la
-        Alcaldía de San Salvador.
+        SIGMA es la plataforma que centraliza la administración de entregas,
+        unidades organizativas y documentación oficial, con capacidad de
+        federación en tiempo real entre entidades públicas.
       </p>
 
       <div class="h-actions">
@@ -580,7 +609,7 @@
     <!-- LOGIN CARD -->
     <div class="h-login-card" id="login-card">
       <div class="h-login-head">
-        <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="Alcaldía San Salvador"/>
+        <span class="h-login-sigma-icon">Σ</span>
         <div>
           <h3>Acceso institucional</h3>
           <p>Ingresa tus credenciales</p>
@@ -625,39 +654,49 @@
 <section class="h-features" id="features">
   <div class="h-sec-head">
     <div class="h-sec-tag">Módulos del sistema</div>
-    <h2 class="h-sec-title">Herramientas para la gestión municipal eficiente</h2>
-    <p class="h-sec-desc">Accede a todos los módulos diseñados para administrar la información y procesos de la alcaldía.</p>
+    <h2 class="h-sec-title">Todo lo que necesita una entidad pública, en una sola plataforma</h2>
+    <p class="h-sec-desc">Módulos integrados, roles diferenciados y federación entre instituciones. Listo para producción.</p>
   </div>
   <div class="h-grid">
     <div class="h-card">
       <div class="h-card-icon">📁</div>
       <div class="h-card-title">Gestión de Entregas</div>
-      <p class="h-card-desc">Registra, supervisa y da seguimiento a todas las entregas documentales por unidad y período fiscal.</p>
+      <p class="h-card-desc">Registra, supervisa y da seguimiento a entregas documentales por unidad y período. Con historial de versiones y firma digital.</p>
     </div>
     <div class="h-card">
       <div class="h-card-icon">🏢</div>
-      <div class="h-card-title">Unidades Organizativas</div>
-      <p class="h-card-desc">Administra la estructura jerárquica completa desde el concejo hasta departamentos operativos.</p>
+      <div class="h-card-title">Estructura Organizativa</div>
+      <p class="h-card-desc">Administra la jerarquía institucional completa: concejo, direcciones, gerencias y unidades operativas.</p>
     </div>
     <div class="h-card">
       <div class="h-card-icon">📊</div>
-      <div class="h-card-title">Panel de Gráficos</div>
-      <p class="h-card-desc">Visualiza estadísticas en tiempo real sobre el estado de cumplimiento de actividades institucionales.</p>
+      <div class="h-card-title">Analítica e Inteligencia</div>
+      <p class="h-card-desc">11 gráficos interactivos, panel de indicadores y motor predictivo de cumplimiento con semáforo de riesgo por unidad.</p>
     </div>
     <div class="h-card">
-      <div class="h-card-icon">🔍</div>
-      <div class="h-card-title">Visor Maestro</div>
-      <p class="h-card-desc">Consulta el historial completo de documentos y entregas con filtros avanzados por período y tipo.</p>
+      <div class="h-card-icon">🔗</div>
+      <div class="h-card-title">Federación Inter-Institucional</div>
+      <p class="h-card-desc">Comparte datos en tiempo real con otras entidades (CNR, PNC, ISSS, otras alcaldías) con control granular de permisos y firma HMAC.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">📂</div>
+      <div class="h-card-title">Drive Documental</div>
+      <p class="h-card-desc">Repositorio con versionado, carpetas por unidad y edición en línea de documentos Office vía OnlyOffice.</p>
     </div>
     <div class="h-card">
       <div class="h-card-icon">📋</div>
-      <div class="h-card-title">Bandeja de Solicitudes</div>
-      <p class="h-card-desc">Gestiona solicitudes pendientes con trazabilidad total de cada trámite institucional.</p>
+      <div class="h-card-title">Solicitudes y Vaciados</div>
+      <p class="h-card-desc">Formularios dinámicos configurables y bandeja de solicitudes con seguimiento completo de respuestas.</p>
+    </div>
+    <div class="h-card">
+      <div class="h-card-icon">🔔</div>
+      <div class="h-card-title">Notificaciones en Tiempo Real</div>
+      <p class="h-card-desc">WebSockets para actualizaciones instantáneas, más notificaciones por correo, SMS y WhatsApp.</p>
     </div>
     <div class="h-card">
       <div class="h-card-icon">🛡️</div>
-      <div class="h-card-title">Control de Acceso</div>
-      <p class="h-card-desc">Roles y permisos diferenciados para funcionarios, jefes de unidad y administradores.</p>
+      <div class="h-card-title">Seguridad y Auditoría</div>
+      <p class="h-card-desc">2FA TOTP, rate limiting, auditoría criptográfica con hash chain SHA-256 y QR de verificación en documentos.</p>
     </div>
   </div>
 </section>
@@ -667,28 +706,28 @@
   <div class="h-sec-head" style="position:relative;z-index:1;">
     <div class="h-sec-tag">Proceso simplificado</div>
     <h2 class="h-sec-title">¿Cómo funciona SIGMA?</h2>
-    <p class="h-sec-desc">Cuatro pasos para gestionar la información de tu unidad de manera eficiente.</p>
+    <p class="h-sec-desc">Cuatro pasos para que tu entidad tenga SIGMA operativo y federado con otras instituciones.</p>
   </div>
   <div class="h-steps">
     <div class="h-step">
       <div class="h-step-num">01</div>
-      <div class="h-step-title">Ingresa con tu cuenta</div>
-      <p class="h-step-desc">Usa tus credenciales institucionales con el nivel de permisos asignado a tu rol.</p>
+      <div class="h-step-title">Instala en tu servidor</div>
+      <p class="h-step-desc">Despliega en Ubuntu Server con Nginx + Gunicorn + Daphne. Scripts de instalación listos para producción.</p>
     </div>
     <div class="h-step">
       <div class="h-step-num">02</div>
-      <div class="h-step-title">Gestiona tu unidad</div>
-      <p class="h-step-desc">Registra entregas, sube documentos y realiza seguimiento de actividades.</p>
+      <div class="h-step-title">Configura tu entidad</div>
+      <p class="h-step-desc">Define unidades organizativas, roles, usuarios y estructura documental. Personaliza con el nombre de tu institución.</p>
     </div>
     <div class="h-step">
       <div class="h-step-num">03</div>
-      <div class="h-step-title">Monitorea y reporta</div>
-      <p class="h-step-desc">Genera reportes y visualiza estadísticas de cumplimiento en tiempo real.</p>
+      <div class="h-step-title">Gestiona y monitorea</div>
+      <p class="h-step-desc">Registra entregas, sube documentos con firma QR, y visualiza el semáforo de cumplimiento en tiempo real.</p>
     </div>
     <div class="h-step">
       <div class="h-step-num">04</div>
-      <div class="h-step-title">Transparencia total</div>
-      <p class="h-step-desc">La ciudadanía puede consultar las entregas públicas garantizando transparencia.</p>
+      <div class="h-step-title">Fedérate con otras entidades</div>
+      <p class="h-step-desc">Establece acuerdos de federación con otras instancias de SIGMA para compartir datos con permisos granulares.</p>
     </div>
   </div>
 </section>
@@ -699,9 +738,9 @@
 <footer class="h-footer">
   <div class="h-footer-top">
     <div class="h-footer-brand">
-      <img src="https://sansalvador.gob.sv/images/LogoHeader.png" alt="San Salvador Centro"/>
+      <span class="h-footer-sigma-icon">Σ</span>
       <div class="h-footer-brand-name">SIGMA</div>
-      <p class="h-footer-brand-desc">Sistema Integrado de Gestión Municipal de la Alcaldía de San Salvador. Plataforma oficial para la gestión transparente de documentación institucional.</p>
+      <p class="h-footer-brand-desc">Plataforma de gestión documental e institucional para entidades públicas. Código abierto, federación inter-institucional y auditoría criptográfica.</p>
     </div>
     <div>
       <div class="h-footer-col-title">Sistema</div>
@@ -711,9 +750,9 @@
       </ul>
     </div>
     <div>
-      <div class="h-footer-col-title">Institución</div>
+      <div class="h-footer-col-title">Plataforma</div>
       <ul class="h-footer-links">
-        <li><a href="https://sansalvador.gob.sv" target="_blank">Alcaldía Municipal</a></li>
+        <li><a href="https://github.com/xJonnyxD/SIGMA" target="_blank">GitHub</a></li>
         <li><a href="#">Marco Legal</a></li>
         <li><a href="#">Transparencia</a></li>
       </ul>
@@ -728,7 +767,7 @@
     </div>
   </div>
   <div class="h-footer-bottom">
-    <div class="h-footer-copy">© {% now "Y" %} <b>SIGMA</b> · Alcaldía de San Salvador · Todos los derechos reservados</div>
+    <div class="h-footer-copy">© {% now "Y" %} <b>SIGMA</b> · Plataforma open source para entidades públicas · Todos los derechos reservados</div>
     <div class="h-footer-copy">Plataforma de gestión <b>pública</b> municipal</div>
   </div>
 </footer>

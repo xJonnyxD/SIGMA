@@ -1,0 +1,32 @@
+[Unit]
+Description=SIGMA v2 — Gunicorn (Django HTTP)
+After=network.target postgresql.service redis.service
+Requires=postgresql.service redis.service
+
+[Service]
+Type=notify
+User=sigma
+Group=sigma
+WorkingDirectory=/opt/sigma
+Environment="DJANGO_SETTINGS_MODULE=config.settings"
+EnvironmentFile=/opt/sigma/.env
+
+ExecStart=/opt/sigma/venv/bin/gunicorn \
+    --workers 3 \
+    --worker-class sync \
+    --bind unix:/run/sigma/gunicorn.sock \
+    --timeout 120 \
+    --keep-alive 5 \
+    --log-level info \
+    --access-logfile /opt/sigma/logs/gunicorn-access.log \
+    --error-logfile /opt/sigma/logs/gunicorn-error.log \
+    config.wsgi:application
+
+RuntimeDirectory=sigma
+RuntimeDirectoryMode=0755
+
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

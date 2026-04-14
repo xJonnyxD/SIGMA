@@ -1,5 +1,6 @@
 """
-Configuración principal de SIGMA - Sistema Municipal de Gestión de Archivos.
+Configuración principal de SIGMA v2 — Plataforma de gestión documental
+para entidades públicas con federación inter-institucional.
 """
 
 from pathlib import Path
@@ -35,13 +36,29 @@ if DEBUG:
 # APLICACIONES
 # ============================================================
 INSTALLED_APPS = [
+    'daphne',                                        # Debe ir ANTES de django.contrib.staticfiles
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # SIGMA
     'core',
+    # PostgreSQL Full-Text Search + TrigramSimilarity
+    'django.contrib.postgres',
+    # API REST + Swagger
+    'rest_framework',
+    'drf_spectacular',
+    # WebSockets
+    'channels',
+    # 2FA TOTP
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'django_otp.plugins.otp_static',
+    # Celery Beat (tareas programadas)
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 MIDDLEWARE = [
@@ -50,14 +67,15 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',           # 2FA — después de AuthenticationMiddleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
+ASGI_APPLICATION = 'config.asgi.application'
 
-TEMPLATES = [
-    {
+TEMPLATES = [    {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [],
         'APP_DIRS': True,
@@ -67,12 +85,20 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.notificaciones',
+                'core.context_processors.identidad_entidad',
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+
+# ============================================================
+# IDENTIDAD DE LA ENTIDAD (personalizable por instalación)
+# ============================================================
+SIGMA_NOMBRE_ENTIDAD = config('SIGMA_NOMBRE_ENTIDAD', default='Entidad Pública')
+SIGMA_NOMBRE_CORTO   = config('SIGMA_NOMBRE_CORTO',   default='SIGMA')
+SIGMA_FEDERACION_KEY = config('SIGMA_FEDERACION_KEY',  default='')  # API Key para federación M2M
 
 # ============================================================
 # BASE DE DATOS
@@ -87,6 +113,98 @@ DATABASES = {
         'PORT': config('DB_PORT', default='5432'),
     }
 }
+
+# ============================================================
+# REDIS — URL compartida por cache, Channels y Celery
+# ============================================================
+REDIS_URL = config('REDIS_URL', default='redis://127.0.0.1:6379/0')
+
+# ============================================================
+# CACHE — django-redis (10x más rápido que DB queries)
+# ============================================================
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': REDIS_URL,
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'SOCKET_CONNECT_TIMEOUT': 5,
+            'SOCKET_TIMEOUT': 5,
+            'IGNORE_EXCEPTIONS': True,   # Si Redis cae, sigue funcionando sin cache
+        },
+        'KEY_PREFIX': 'sigma',
+        'TIMEOUT': 300,                  # TTL por defecto: 5 minutos
+    }
+}
+
+# ============================================================
+# DJANGO CHANNELS — WebSockets en tiempo real
+# ============================================================
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [REDIS_URL],
+        },
+    },
+}
+
+# ============================================================
+# CELERY — Tareas asíncronas y programadas
+# ============================================================
+CELERY_BROKER_URL         = config('CELERY_BROKER_URL', default=REDIS_URL)
+CELERY_RESULT_BACKEND     = 'django-db'          # Resultados en PostgreSQL
+CELERY_CACHE_BACKEND      = 'default'
+CELERY_ACCEPT_CONTENT     = ['json']
+CELERY_TASK_SERIALIZER    = 'json'
+CELERY_RESULT_SERIALIZER  = 'json'
+CELERY_TIMEZONE           = 'America/El_Salvador'
+CELERY_BEAT_SCHEDULER     = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+# Tareas programadas por defecto (también configurables vía Django Admin → Periodic Tasks)
+CELERY_BEAT_SCHEDULE = {
+    'calcular-predicciones-noche': {
+        'task': 'sigma.calcular_predicciones',
+        'schedule': 7200,   # cada 2 horas en desarrollo; en prod usar cron '0 2 * * *'
+    },
+    'sincronizar-federadas': {
+        'task': 'sigma.sincronizar_federadas',
+        'schedule': 1800,   # cada 30 minutos
+    },
+    'verificar-integridad-semanal': {
+        'task': 'sigma.verificar_integridad',
+        'schedule': 604800,  # cada 7 días
+    },
+}
+
+# ============================================================
+# DJANGO REST FRAMEWORK + SWAGGER
+# ============================================================
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'SIGMA API',
+    'DESCRIPTION': 'API REST para federación inter-institucional y acceso externo a SIGMA.',
+    'VERSION': '2.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+
+# ============================================================
+# DJANGO-RATELIMIT — Protección brute-force en login
+# ============================================================
+RATELIMIT_ENABLE         = True
+RATELIMIT_USE_CACHE      = 'default'
+RATELIMIT_FAIL_OPEN      = False             # Si cache falla, BLOQUEA (seguro por defecto)
 
 # ============================================================
 # VALIDACIÓN DE CONTRASEÑAS
@@ -142,7 +260,7 @@ EMAIL_PORT          = config('EMAIL_PORT',          default=587, cast=int)
 EMAIL_USE_TLS       = config('EMAIL_USE_TLS',       default=True, cast=bool)
 EMAIL_HOST_USER     = config('EMAIL_HOST_USER',     default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL  = config('DEFAULT_FROM_EMAIL',  default='SIGMA Alcaldía <noreply@alcaldia.gob.sv>')
+DEFAULT_FROM_EMAIL  = config('DEFAULT_FROM_EMAIL',  default='SIGMA <noreply@sigma.local>')
 
 # ============================================================
 # TWILIO (SMS / WHATSAPP) — Opcional

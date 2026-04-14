@@ -118,6 +118,22 @@ body {
     object-fit: contain;
 }
 
+.sigma-logo-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -1px;
+    flex-shrink: 0;
+}
+
 /* Menú principal — items directos + dropdowns */
 .navbar-menu {
     display: flex;
@@ -1091,4 +1107,211 @@ tr:hover td      { background: #fafbfc; }
 .dd-icon i {
     display: inline-flex;
     vertical-align: middle;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   MODO OSCURO — SIGMA v2
+   Activado con <html data-theme="dark"> + toggle en navbar
+   ═════════════════════════════════════════════════════════════ */
+
+[data-theme="dark"] {
+    --bg:         #0f1117;
+    --surface:    #1a1d27;
+    --bg-card:    #1a1d27;
+    --bg-hover:   #22263a;
+    --bg-input:   #1a1d27;
+
+    --border:       #2d3148;
+    --border-light: #252840;
+
+    --text:           #e2e8f0;
+    --text-primary:   #e2e8f0;
+    --text-secondary: #a0aec0;
+    --text-muted:     #718096;
+    --text-light:     #4a5568;
+
+    --success-bg: #0f2e1a; --success-border: #276749;
+    --warning-bg: #2d2600; --warning-border: #744210;
+    --danger-bg:  #2d1010; --danger-border:  #742a2a;
+    --info-bg:    #0f1f2e; --info-border:    #2c5282;
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow:    0 2px 8px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] body {
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .modal-content {
+    background: var(--bg-card);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+    background: var(--bg-input);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .navbar-search-input {
+    background: rgba(255,255,255,0.08);
+    color: white;
+    border-color: rgba(255,255,255,0.15);
+}
+
+[data-theme="dark"] table th,
+[data-theme="dark"] .table-header {
+    background: #22263a;
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] table tr:hover,
+[data-theme="dark"] .table-row:hover {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .nav-dropdown-menu {
+    background: #1e2235;
+    border-color: var(--border);
+}
+
+[data-theme="dark"] .nav-dropdown-menu a:hover {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .footer {
+    background: #0a0d14;
+    border-top-color: var(--border);
+}
+
+/* Botón toggle modo oscuro en la navbar */
+.dark-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background var(--transition), transform var(--transition);
+    flex-shrink: 0;
+}
+
+.dark-mode-btn:hover {
+    background: rgba(255,255,255,0.22);
+    transform: scale(1.05);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   SIGMA LOGO ICON (CSS-only — sin imágenes externas)
+   ═════════════════════════════════════════════════════════════ */
+
+.sigma-logo-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -1px;
+    flex-shrink: 0;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   SEMÁFORO DE RIESGO — Widget predicción de cumplimiento
+   ═════════════════════════════════════════════════════════════ */
+
+.semaforo-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.semaforo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+}
+
+.semaforo-row.verde    { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success); }
+.semaforo-row.amarillo { background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning); }
+.semaforo-row.rojo     { background: var(--danger-bg);  border: 1px solid var(--danger-border);  color: var(--danger); }
+
+.semaforo-emoji { font-size: 18px; flex-shrink: 0; }
+.semaforo-nombre { flex: 1; font-weight: 600; }
+.semaforo-pct { font-size: 12px; font-weight: 700; }
+
+/* ═════════════════════════════════════════════════════════════
+   PWA — Instalación
+   ═════════════════════════════════════════════════════════════ */
+
+.pwa-install-btn {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    color: white;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition);
+    white-space: nowrap;
+}
+
+.pwa-install-btn.visible { display: inline-flex; }
+.pwa-install-btn:hover { background: rgba(255,255,255,0.22); }
+
+/* ═════════════════════════════════════════════════════════════
+   HTMX — Indicador de carga
+   ═════════════════════════════════════════════════════════════ */
+
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    opacity: 1;
+}
+
+/* Spinner en el botón de búsqueda cuando carga */
+.navbar-search-btn.htmx-request::after {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    margin-left: 4px;
 }

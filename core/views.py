@@ -287,6 +287,19 @@ def visor_maestro(request):
 
     total_docs_drive = DocumentoDrive.objects.count()
 
+    # ── Semáforo de riesgo (SIGMA v2) ───────────────────────────
+    predicciones_semaforo = []
+    if request.user.is_staff or request.user.is_superuser:
+        try:
+            from .models import PrediccionCumplimiento
+            predicciones_semaforo = (
+                PrediccionCumplimiento.objects
+                .select_related('unidad')
+                .order_by('nivel', 'porcentaje')[:10]
+            )
+        except Exception:
+            pass
+
     context = {
         **stats,
         'page': page,
@@ -308,6 +321,7 @@ def visor_maestro(request):
         'tendencia_entregas': tendencia_entregas,
         'solicitudes_vencidas': solicitudes_vencidas,
         'total_docs_drive': total_docs_drive,
+        'predicciones_semaforo': predicciones_semaforo,
     }
 
     return render(request, 'core/visor_maestro.html', context)
@@ -976,3 +990,46 @@ def historial_entrega(request, entrega_id):
 
     historial = entrega.historial.select_related('usuario').all()
     return render(request, 'core/historial_entrega.html', {'entrega': entrega, 'historial': historial})
+
+
+# ============================================================
+# VERIFICACIÓN DE DOCUMENTOS (SIGMA v2 — QR firma digital)
+# ============================================================
+
+def verificar_documento(request, token: str):
+    """
+    Vista pública (sin login) para verificar la autenticidad de un documento
+    escaneando su código QR.
+
+    URL: /verificar-documento/<token>/
+    """
+    from .utils_archivos import verificar_token_documento
+
+    entrega = None
+    valido = False
+    error = ''
+
+    try:
+        # El token tiene formato: <timestamp_hex>_<hmac>
+        # El entrega_id se pasa como query param ?id=XX
+        entrega_id = request.GET.get('id')
+        if not entrega_id:
+            error = 'Parámetro faltante.'
+        else:
+            entrega_id = int(entrega_id)
+            entrega = get_object_or_404(Entrega, pk=entrega_id)
+            if entrega.verificacion_token and entrega.archivo_hash:
+                valido = verificar_token_documento(token, entrega_id, entrega.archivo_hash)
+                if not valido:
+                    error = 'La firma del documento no coincide. El documento puede haber sido alterado.'
+            else:
+                error = 'Este documento no tiene firma digital registrada.'
+    except (ValueError, TypeError):
+        error = 'Token inválido.'
+
+    return render(request, 'core/verificar_documento.html', {
+        'entrega': entrega,
+        'valido': valido,
+        'error': error,
+        'token': token,
+    })

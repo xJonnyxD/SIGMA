@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}Revocar federación — {{ entidad.nombre }}{% endblock %}
+
+{% block content %}
+<div style="max-width:500px;margin:0 auto;">
+    <div class="card" style="text-align:center;padding:36px 28px;">
+        <div style="font-size:48px;margin-bottom:12px;">⛔</div>
+        <h2 style="font-size:20px;font-weight:700;color:#303845;margin-bottom:8px;">¿Revocar acceso federado?</h2>
+        <p style="font-size:14px;color:#4A5568;margin-bottom:20px;">
+            La entidad <strong>{{ entidad.nombre }}</strong> perderá acceso inmediato a la API de federación.
+            Sus datos locales no se eliminan — solo se bloquea la sincronización futura.
+        </p>
+        <form method="post" style="display:flex;gap:10px;justify-content:center;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" style="padding:11px 24px;">Sí, revocar acceso</button>
+            <a href="{% url 'detalle_entidad_federada' entidad.pk %}" class="btn btn-secondary" style="padding:11px 24px;">Cancelar</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

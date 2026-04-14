@@ -14,11 +14,15 @@ from . import busqueda_views
 from . import calendario_views
 from . import evento_views
 from . import drive_views
+from . import auth_views
+from . import federacion_views
 
 urlpatterns = [
     # ── Inicio / Auth ──────────────────────────────────────────────────────
     path('', views.home, name='home'),
     path('logout/', views.cerrar_sesion, name='cerrar_sesion'),
+    path('perfil/2fa/', auth_views.setup_2fa, name='setup_2fa'),
+    path('verificar-documento/<str:token>/', views.verificar_documento, name='verificar_documento'),
 
     # ── Visores / Dashboard ────────────────────────────────────────────────
     path('visor-maestro/', views.visor_maestro, name='visor_maestro'),
@@ -76,6 +80,7 @@ urlpatterns = [
 
     # ── Búsqueda global ────────────────────────────────────────────────────
     path('busqueda/', busqueda_views.busqueda_global, name='busqueda_global'),
+    path('busqueda/live/', busqueda_views.busqueda_live, name='busqueda_live'),
 
     # ── Calendario de vencimientos ─────────────────────────────────────────
     path('calendario/', calendario_views.calendario_vencimientos, name='calendario_vencimientos'),
@@ -110,6 +115,15 @@ urlpatterns = [
     path('drive/version/<int:pk>/onlyoffice-download/',    drive_views.onlyoffice_download,  name='onlyoffice_download'),
     path('drive/documento/<int:pk>/onlyoffice-config/',    drive_views.onlyoffice_config,   name='onlyoffice_config'),
     path('drive/documento/<int:pk>/onlyoffice-callback/',  drive_views.onlyoffice_callback, name='onlyoffice_callback'),
+
+    # ── Federación Inter-Institucional ────────────────────────────────────
+    path('federacion/', federacion_views.lista_federacion, name='lista_federacion'),
+    path('federacion/nueva/', federacion_views.nueva_entidad_federada, name='nueva_entidad_federada'),
+    path('federacion/<int:pk>/', federacion_views.detalle_entidad_federada, name='detalle_entidad_federada'),
+    path('federacion/<int:pk>/revocar/', federacion_views.revocar_federacion, name='revocar_federacion'),
+
+    # ── Auditoría ──────────────────────────────────────────────────────────
+    path('auditoria/verificar-integridad/', auditoria_views.verificar_integridad, name='verificar_integridad'),
 
     # ── Vaciado de Información ─────────────────────────────────────────────
     path('vaciado/', vaciado_views.lista_vaciados, name='lista_vaciados'),

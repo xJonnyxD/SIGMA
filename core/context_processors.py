@@ -3,6 +3,7 @@ SIGMA — Context processors globales.
 Se inyectan en todos los templates automáticamente.
 """
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
@@ -49,3 +50,14 @@ def notificaciones(request):
         no_leidos = 0
 
     return {'comunicados_no_leidos': no_leidos}
+
+
+def identidad_entidad(request):
+    """
+    Inyecta el nombre de la entidad configurada en .env.
+    Permite que los templates usen {{ SIGMA_NOMBRE_ENTIDAD }} sin hardcoding.
+    """
+    return {
+        'SIGMA_NOMBRE_ENTIDAD': getattr(settings, 'SIGMA_NOMBRE_ENTIDAD', 'Entidad Pública'),
+        'SIGMA_NOMBRE_CORTO':   getattr(settings, 'SIGMA_NOMBRE_CORTO',   'SIGMA'),
+    }

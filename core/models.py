@@ -453,6 +453,12 @@ class Entrega(BaseModel):
         null=True, related_name='entregas_modificadas', editable=False,
     )
 
+    # -- firma digital (SIGMA v2) ──────────────────────────────────────────
+    # Hash SHA-256 del archivo adjunto — permite verificar integridad
+    archivo_hash = models.CharField(max_length=64, blank=True, default='', editable=False)
+    # Token HMAC para el QR de verificación pública
+    verificacion_token = models.CharField(max_length=128, blank=True, default='', editable=False, db_index=True)
+
     # -- manager --
     objects = EntregaManager()
 
@@ -1004,6 +1010,11 @@ class RegistroAuditoria(models.Model):
     ip = models.GenericIPAddressField(null=True, blank=True)
     fecha = models.DateTimeField(auto_now_add=True, db_index=True)
 
+    # ── Hash chain (SIGMA v2) ──────────────────────────────────────────────
+    # SHA-256 encadenado: permite detectar alteraciones retroactivas
+    hash_cadena   = models.CharField(max_length=64, blank=True, default='', editable=False, db_index=True)
+    hash_anterior = models.CharField(max_length=64, blank=True, default='', editable=False)
+
     class Meta:
         verbose_name = 'Registro de auditoría'
         verbose_name_plural = 'Registros de auditoría'
@@ -1325,3 +1336,142 @@ class VersionDocumento(BaseModel):
         """True si es PowerPoint (requiere Office Online o descarga)."""
         n = self.nombre_archivo.lower()
         return any(n.endswith(e) for e in ('.pptx', '.ppt', '.odp'))
+
+
+# ============================================================
+# FEDERACIÓN INTER-INSTITUCIONAL (SIGMA v2)
+# ============================================================
+
+class EntidadFederada(BaseModel):
+    """
+    Otra instancia de SIGMA con la que esta entidad tiene un acuerdo de federación.
+    La autenticación M2M usa API Keys + HMAC-SHA256 para firmar payloads.
+    """
+
+    ESTADO_CHOICES = [
+        ('activo',    'Activo'),
+        ('pausado',   'Pausado'),
+        ('revocado',  'Revocado'),
+    ]
+
+    nombre        = models.CharField('Nombre de la entidad', max_length=200)
+    descripcion   = models.TextField('Descripción', blank=True, default='')
+    url_base      = models.URLField('URL base de la instancia SIGMA', max_length=300)
+    api_key_hash  = models.CharField('Hash de la API Key', max_length=128, blank=True, default='', editable=False)
+    estado        = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='activo', db_index=True)
+    ultimo_sync   = models.DateTimeField('Último sincronización', null=True, blank=True)
+    configurado_por = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True,
+        related_name='entidades_federadas',
+    )
+
+    class Meta:
+        verbose_name        = 'Entidad Federada'
+        verbose_name_plural = 'Entidades Federadas'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return f'{self.nombre} ({self.url_base})'
+
+
+class AcuerdoFederacion(BaseModel):
+    """
+    Acuerdo granular de qué datos se comparten con una entidad federada.
+    """
+
+    TIPO_DATOS = [
+        ('entregas_publicas',  'Entregas públicas'),
+        ('estructura',         'Estructura organizativa'),
+        ('estadisticas',       'Estadísticas agregadas'),
+    ]
+
+    DIRECCION_CHOICES = [
+        ('enviar',   'Enviar datos a la entidad'),
+        ('recibir',  'Recibir datos de la entidad'),
+        ('bidireccional', 'Bidireccional'),
+    ]
+
+    entidad    = models.ForeignKey(EntidadFederada, on_delete=models.CASCADE, related_name='acuerdos')
+    tipo_datos = models.CharField(max_length=30, choices=TIPO_DATOS)
+    direccion  = models.CharField(max_length=20, choices=DIRECCION_CHOICES, default='bidireccional')
+    activo     = models.BooleanField(default=True)
+    notas      = models.TextField(blank=True, default='')
+
+    class Meta:
+        verbose_name        = 'Acuerdo de Federación'
+        verbose_name_plural = 'Acuerdos de Federación'
+        unique_together = [('entidad', 'tipo_datos', 'direccion')]
+
+    def __str__(self):
+        return f'{self.entidad.nombre} — {self.get_tipo_datos_display()} ({self.get_direccion_display()})'
+
+
+class EventoFederado(models.Model):
+    """
+    Log de eventos recibidos o enviados a través del protocolo de federación.
+    """
+
+    TIPO_EVENTO = [
+        ('entrega.nueva',          'Nueva entrega publicada'),
+        ('estructura.actualizada', 'Estructura actualizada'),
+        ('solicitud.webhook',      'Webhook entrante'),
+    ]
+
+    entidad     = models.ForeignKey(EntidadFederada, on_delete=models.CASCADE, related_name='eventos')
+    tipo        = models.CharField(max_length=40, choices=TIPO_EVENTO, db_index=True)
+    payload     = models.JSONField(default=dict)
+    procesado   = models.BooleanField(default=False, db_index=True)
+    error       = models.TextField(blank=True, default='')
+    recibido_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name        = 'Evento Federado'
+        verbose_name_plural = 'Eventos Federados'
+        ordering = ['-recibido_en']
+
+    def __str__(self):
+        return f'{self.entidad.nombre} — {self.tipo} ({self.recibido_en.date()})'
+
+
+# ============================================================
+# PREDICCIÓN DE CUMPLIMIENTO (SIGMA v2)
+# ============================================================
+
+class PrediccionCumplimiento(models.Model):
+    """
+    Predicción calculada por Celery Beat cada noche.
+    Scoring basado en ratio de entregas a tiempo del historial.
+
+    Semáforo:
+      verde  (≥85%): cumplimiento esperado
+      amarillo (60–84%): riesgo moderado
+      rojo   (<60%): riesgo alto
+    """
+
+    NIVEL_CHOICES = [
+        ('verde',    'Verde — Bajo riesgo'),
+        ('amarillo', 'Amarillo — Riesgo moderado'),
+        ('rojo',     'Rojo — Riesgo alto'),
+    ]
+
+    unidad          = models.OneToOneField(
+        UnidadOrganizativa, on_delete=models.CASCADE,
+        related_name='prediccion_cumplimiento',
+    )
+    porcentaje      = models.FloatField('% cumplimiento histórico', default=0.0)
+    nivel           = models.CharField(max_length=10, choices=NIVEL_CHOICES, default='amarillo', db_index=True)
+    entregas_total  = models.PositiveIntegerField(default=0)
+    entregas_tiempo = models.PositiveIntegerField('Entregas a tiempo', default=0)
+    calculado_en    = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'Predicción de Cumplimiento'
+        verbose_name_plural = 'Predicciones de Cumplimiento'
+        ordering = ['nivel', 'porcentaje']
+
+    def __str__(self):
+        return f'{self.unidad.nombre} — {self.nivel} ({self.porcentaje:.1f}%)'
+
+    @property
+    def emoji(self) -> str:
+        return {'verde': '🟢', 'amarillo': '🟡', 'rojo': '🔴'}.get(self.nivel, '⚪')
