@@ -310,6 +310,7 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True           # Cookie solo via HTTPS
     CSRF_COOKIE_SECURE = True              # CSRF solo via HTTPS
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # Trust X-Forwarded-Proto from reverse proxy
 
 SECURE_CONTENT_TYPE_NOSNIFF = True        # Evita MIME-sniffing
 SECURE_BROWSER_XSS_FILTER = True
